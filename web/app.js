@@ -6,6 +6,7 @@
 
   const defaultState = {
     subject: "數A",
+    includeBInA: true, // Show 85 overlapping Math B questions as warm-up in Math A mode
     view: "dashboard",
     selectedUnitId: "trig",
     scenario: "current", // current | mastered | rote
@@ -327,9 +328,13 @@
       state.selectedUnitId = units[0].id;
     }
     const unit = units.find((u) => u.id === state.selectedUnitId);
-    const uQs = getSubjectQuestions(sub)
+    const uQsA = getSubjectQuestions(sub)
       .filter((q) => q.unitId === unit.id)
       .sort((a, b) => b.year - a.year || a.num - b.num);
+    const uQsBOverlap = (sub === "數A" && unit.scopeB)
+      ? DATA.questions.filter((q) => q.subject === "數B" && q.unitId === unit.id).sort((a, b) => b.year - a.year || a.num - b.num)
+      : [];
+    const uQs = uQsA;
     const uDone = uQs.filter((q) => state.masteredQuestions[q.id]).length;
 
     // Group sidebar units by module
@@ -394,8 +399,29 @@
 
           <div class="section-head">
             <h3>📖 本單元歷屆試題全收錄（${sub} 共 ${uQs.length} 題${uQs.length > 0 ? "，依年份新→舊" : ""}）</h3>
-            <span style="font-size:0.85rem;color:var(--text-muted);">${uQs.length > 0 ? `已精熟 ${uDone} / ${uQs.length} 題` : "近 5 年尚未單獨出題"}</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${sub === "數A" && uQsBOverlap.length > 0 ? `
+                <button class="btn ${state.includeBInA ? "btn-success" : ""}" id="btn-toggle-b-in-a">
+                  ${state.includeBInA ? `✅ 已納入數 B 同單元暖身真題 (+${uQsBOverlap.length} 題)` : `🤝 納入數 B 同單元暖身真題 (+${uQsBOverlap.length} 題)`}
+                </button>
+              ` : ""}
+              <span style="font-size:0.85rem;color:var(--text-muted);">${uQs.length > 0 ? `數 A 已精熟 ${uDone} / ${uQs.length} 題` : "近 5 年尚未單獨出題"}</span>
+            </div>
           </div>
+
+          ${sub === "數A" && state.includeBInA && uQsBOverlap.length > 0 ? `
+            <div style="margin-bottom:18px;">
+              <div style="font-size:0.9rem;font-weight:700;color:#0f766e;margin-bottom:10px;padding:8px 12px;background:var(--accent-soft);border-radius:10px;border:1px solid #99f6e4;">
+                🌱 數 B 同單元暖身真題（${uQsBOverlap.length} 題）— 同為大考中心命題但較親切，建議數 A 考生先寫這裡建立手感！
+              </div>
+              ${uQsBOverlap.map((q) => renderQuestionCard(q)).join("")}
+              ${uQs.length > 0 ? `
+                <div style="font-size:0.9rem;font-weight:700;color:var(--primary-dark);margin:18px 0 10px;padding:8px 12px;background:var(--primary-soft);border-radius:10px;border:1px solid #bfdbfe;">
+                  🔥 數 A 正式歷屆真題（${uQs.length} 題）— 進階實戰區
+                </div>
+              ` : ""}
+            </div>
+          ` : ""}
 
           ${uQs.length > 0 ? uQs.map((q) => renderQuestionCard(q)).join("") : `
             <div class="card" style="text-align:center;padding:34px 20px;background:var(--warn-soft);border-color:#fde68a;">
@@ -1177,6 +1203,16 @@
         saveState();
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // Toggle Math B overlap warm-up questions inside Math A classroom
+    const toggleBInA = document.getElementById("btn-toggle-b-in-a");
+    if (toggleBInA) {
+      toggleBInA.addEventListener("click", () => {
+        state.includeBInA = !state.includeBInA;
+        saveState();
+        render();
       });
     }
 
