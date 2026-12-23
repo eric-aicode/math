@@ -15,8 +15,8 @@
     blindChecked: {}, // { "數A-0": true }
     drills: {
       subTab: "tiered", // tiered | generator
-      unitFilter: "all",
-      levelFilter: "all",
+      unitFilter: "trig",
+      levelFilter: "0", // default to Lv.0 warm-up for confidence-building!
       answers: {}, // { drillId: chosenIdx }
       hints: {}, // { drillId: true }
       genId: "gen-cubic-center",
@@ -228,6 +228,16 @@
         </div>
       </section>
 
+      <section class="encourage-card">
+        <div style="max-width:780px;">
+          <div style="font-weight:800;color:#166534;font-size:1rem;margin-bottom:4px;">🌱 信心重建・循序漸進指南（第一志願段考考不好 ≠ 學測考不好）</div>
+          <p style="margin:0;font-size:0.88rem;color:#334155;">
+            第一志願學校的段考難度往往是學測的 2 倍，挫折感很正常！學測數學重視「基本觀念與穩定拿分」。建議每個單元都照著 <strong>🌱 Lv.0 暖身 → 🌿 Lv.1 基礎 → 🌳 Lv.2 變形 → 🏔️ Lv.3 進階</strong> 一步一步闖關，先拿回手感與自信，實力自然會穩穩爬升！
+          </p>
+        </div>
+        <button class="btn btn-success" id="btn-start-warmup" style="font-size:0.9rem;padding:10px 16px;">🌱 從 Lv.0 觀念暖身開始（建立自信）</button>
+      </section>
+
       <div class="section-head">
         <h3>🎯 依命題權重排序：${sub} 單元投資報酬率總覽（點擊單元直接開始自學）</h3>
         <button class="btn btn-primary" id="btn-quick-practice">⚡ 立即開始高頻單元刷題</button>
@@ -353,10 +363,10 @@
                 <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">${unit.summary}</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-warn" data-open-drills="${unit.id}">🧪 練本單元 3 階變形類題</button>
+                <button class="btn btn-success" data-open-drills="${unit.id}">🌱 從 Lv.0 暖身循序闖關（4 階）</button>
                 ${uQs.length > 0 ? `
-                  <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元 ${uQs.length} 題</button>
-                  <button class="btn btn-success" data-master-unit="${unit.id}">
+                  <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元歷屆 ${uQs.length} 題</button>
+                  <button class="btn" data-master-unit="${unit.id}">
                     ${uDone === uQs.length ? "✅ 已全部精熟" : "☑️ 一鍵標記全單元精熟"}
                   </button>
                 ` : `
@@ -641,15 +651,15 @@
       <section class="card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
           <div>
-            <span class="tag teal">從「會那一題」進化到「怎麼變都會做」</span>
+            <span class="tag success">🌱 循序漸進・不傷自信心｜從暖身到進階四段闖關</span>
             <h2 style="margin:6px 0 4px;font-size:1.35rem;">🧪 同概念變形訓練中心（${sub}）</h2>
             <p style="margin:0;color:var(--text-muted);font-size:0.88rem;">
-              先用「三階變形類題庫」練透基礎→逆推→跨單元整合（含 0 題課綱防雷單元），再用「無限隨機刷題機」把高頻核心算到肌肉記憶！
+              每個單元都從超友善的 <strong>Lv.0 觀念暖身</strong> 開始，一步步進階到 Lv.1 基礎 → Lv.2 變形 → Lv.3 進階整合，先穩穩累積成就感，再把高頻題刷到反射動作！
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn ${ds.subTab === "tiered" ? "btn-primary" : ""}" data-drill-tab="tiered">
-              🎯 三階變形類題庫（${masteredCnt}/${subDrills.length}）
+              🪜 四階循序闖關庫（${masteredCnt}/${subDrills.length}）
             </button>
             <button class="btn ${ds.subTab === "generator" ? "btn-primary" : ""}" data-drill-tab="generator">
               ⚡ 無限隨機刷題機（連勝 ${ds.genStats.streak} 🔥）
@@ -664,29 +674,56 @@
 
   function renderTieredDrills(units, subDrills) {
     const ds = state.drills;
+    if (ds.unitFilter !== "all" && !units.some((u) => u.id === ds.unitFilter)) {
+      ds.unitFilter = units[0].id;
+    }
     const filtered = subDrills.filter((d) => {
       if (ds.unitFilter !== "all" && d.unitId !== ds.unitFilter) return false;
       if (ds.levelFilter !== "all" && String(d.level) !== String(ds.levelFilter)) return false;
       return true;
     });
     const keys = ["A", "B", "C", "D"];
+    const ladderMeta = [
+      { lvl: "0", icon: "🌱", name: "Lv.0 觀念暖身", sub: "一步到位・建立信心" },
+      { lvl: "1", icon: "🌿", name: "Lv.1 基礎直球", sub: "穩拿學測基本分" },
+      { lvl: "2", icon: "🌳", name: "Lv.2 條件變形", sub: "看穿陷阱與逆推" },
+      { lvl: "3", icon: "🏔️", name: "Lv.3 進階整合", sub: "跨單元衝刺頂標" }
+    ];
+
+    const unitDrills = ds.unitFilter === "all" ? subDrills : subDrills.filter((d) => d.unitId === ds.unitFilter);
 
     return `
-      <div class="card" style="margin-bottom:16px;padding:14px 18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+      <div class="card" style="margin-bottom:14px;padding:14px 18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <label style="font-size:0.86rem;font-weight:700;">單元篩選：</label>
+          <label style="font-size:0.86rem;font-weight:700;">選擇單元：</label>
           <select id="drill-unit-filter" class="btn" style="padding:7px 10px;">
+            ${units.map((u) => {
+              const done = subDrills.filter((d) => d.unitId === u.id && state.masteredDrills[d.id]).length;
+              return `<option value="${u.id}" ${ds.unitFilter === u.id ? "selected" : ""}>${u.name}（已完成 ${done}/4 階）</option>`;
+            }).join("")}
             <option value="all" ${ds.unitFilter === "all" ? "selected" : ""}>全部 ${units.length} 個單元（共 ${subDrills.length} 題）</option>
-            ${units.map((u) => `<option value="${u.id}" ${ds.unitFilter === u.id ? "selected" : ""}>${u.name}（3 題）</option>`).join("")}
           </select>
-          <select id="drill-level-filter" class="btn" style="padding:7px 10px;">
-            <option value="all" ${ds.levelFilter === "all" ? "selected" : ""}>全部難度（Lv.1–Lv.3）</option>
-            <option value="1" ${ds.levelFilter === "1" ? "selected" : ""}>Lv.1 基礎直球</option>
-            <option value="2" ${ds.levelFilter === "2" ? "selected" : ""}>Lv.2 條件變形／逆推</option>
-            <option value="3" ${ds.levelFilter === "3" ? "selected" : ""}>Lv.3 跨單元整合</option>
-          </select>
+          <button class="btn ${ds.levelFilter === "all" ? "btn-primary" : ""}" data-set-lvl="all">📋 顯示全部難度</button>
         </div>
         <span style="font-size:0.84rem;color:var(--text-muted);">目前顯示 <strong>${filtered.length}</strong> 題</span>
+      </div>
+
+      <div class="ladder-bar">
+        ${ladderMeta.map((lm) => {
+          const lvlItems = unitDrills.filter((d) => String(d.level) === lm.lvl);
+          const lvlDone = lvlItems.filter((d) => state.masteredDrills[d.id]).length;
+          const cleared = lvlItems.length > 0 && lvlDone === lvlItems.length;
+          const active = String(ds.levelFilter) === lm.lvl;
+          return `
+            <button class="ladder-step ${active ? "active" : ""} ${cleared ? "cleared" : ""}" data-set-lvl="${lm.lvl}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.9rem;">${lm.icon} ${lm.name}</strong>
+                <span style="font-size:0.75rem;font-weight:700;color:${cleared ? "var(--success)" : "var(--text-muted)"};">${cleared ? "✅ 過關" : `${lvlDone}/${lvlItems.length}`}</span>
+              </div>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">${lm.sub}</div>
+            </button>
+          `;
+        }).join("")}
       </div>
 
       ${filtered.map((d) => {
@@ -694,7 +731,8 @@
         const chosen = ds.answers[d.id];
         const answered = chosen !== undefined;
         const isCorrect = answered && chosen === d.answerIndex;
-        const lvlClass = d.level === 1 ? "success" : d.level === 2 ? "warn" : "danger";
+        const lvlClass = d.level === 0 ? "teal" : d.level === 1 ? "success" : d.level === 2 ? "warn" : "danger";
+        const nextLvl = d.level < 3 ? d.level + 1 : null;
         return `
           <article class="q-card ${state.masteredDrills[d.id] ? "mastered" : ""}">
             <div class="q-header">
@@ -702,11 +740,11 @@
                 <span class="tag ${lvlClass}">${d.levelTag}</span>
                 <span class="tag">${unitObj ? unitObj.name : d.unitId}</span>
                 <strong style="font-size:0.96rem;">${escapeHtml(d.title)}</strong>
-                ${state.masteredDrills[d.id] ? `<span class="tag success">✅ 已精熟</span>` : ""}
+                ${state.masteredDrills[d.id] ? `<span class="tag success">✅ 已過關</span>` : ""}
               </div>
               <div class="q-actions">
-                <button class="btn" data-drill-hint="${d.id}">💡 考場提示</button>
-                ${answered ? `<button class="btn" data-drill-retry="${d.id}">🔄 重做</button>` : ""}
+                <button class="btn" data-drill-hint="${d.id}">💡 給我起手提示</button>
+                ${answered ? `<button class="btn" data-drill-retry="${d.id}">🔄 再試一次</button>` : ""}
               </div>
             </div>
 
@@ -728,15 +766,22 @@
               }).join("")}
             </div>
 
-            ${ds.hints[d.id] ? `<div class="hint-box"><strong>💡 考場拆題提示：</strong>${d.hint}</div>` : ""}
+            ${ds.hints[d.id] ? `<div class="hint-box"><strong>💡 起手拆題提示：</strong>${d.hint}</div>` : ""}
 
             ${answered ? `
               <div class="feedback-banner ${isCorrect ? "ok" : "bad"}">
-                ${isCorrect ? "🎉 答對了！已自動計入本單元變形題精熟度。" : `❌ 答錯了！正確答案為 (${keys[d.answerIndex]}) ${d.options[d.answerIndex]}，請仔細閱讀下方分步詳解：`}
+                ${isCorrect
+                  ? `🎉 太棒了，你穩穩拿下這關！${nextLvl !== null ? "手感正在上來，準備好就能挑戰下一階！" : "你已經完成這個單元的最高階整合題了，超強！"}`
+                  : `💡 沒關係！這題剛好幫你抓到一個小盲點（正確答案為 (${keys[d.answerIndex]}) ${d.options[d.answerIndex]}）。看懂底下 3 個步驟後按「🔄 再試一次」，馬上就能把它變成自己的分數 💪`}
               </div>
               <div class="steps-box">
-                <strong>📝 完整分步詳解：</strong>
+                <strong>📝 溫柔分步詳解：</strong>
                 <ol>${d.steps.map((st) => `<li>${st}</li>`).join("")}</ol>
+                ${isCorrect && nextLvl !== null && ds.levelFilter !== "all" ? `
+                  <div style="margin-top:12px;">
+                    <button class="btn btn-primary" data-set-lvl="${nextLvl}">✨ 趁熱打鐵：進入下一階（Lv.${nextLvl}）→</button>
+                  </div>
+                ` : ""}
               </div>
             ` : ""}
           </article>
@@ -812,7 +857,7 @@
 
         ${answered ? `
           <div class="feedback-banner ${isCorrect ? "ok" : "bad"}">
-            ${isCorrect ? `🎉 完全正確！目前連勝 ${ds.genStats.streak} 題，趁熱打鐵再刷一題！` : `❌ 差一點！正確答案為 (${keys[prob.answerIndex]}) ${prob.options[prob.answerIndex]}，看懂詳解後立刻按「換一題」重練！`}
+            ${isCorrect ? `🎉 太棒了，完全正確！目前連勝 ${ds.genStats.streak} 題，趁熱打鐵再刷一題！` : `💡 沒關係，差一點點而已！正確答案為 (${keys[prob.answerIndex]}) ${prob.options[prob.answerIndex]}，看完底下步驟後按「換一題」再練一次就熟了 💪`}
           </div>
           <div class="steps-box">
             <strong>📝 動態逐步詳解：</strong>
@@ -1120,13 +1165,38 @@
       });
     });
 
-    // Open drills directly from unit classroom
+    // Warm-up button from dashboard
+    const warmupBtn = document.getElementById("btn-start-warmup");
+    if (warmupBtn) {
+      warmupBtn.addEventListener("click", () => {
+        const topUnit = getSubjectUnits()[0];
+        state.drills.subTab = "tiered";
+        state.drills.unitFilter = topUnit.id;
+        state.drills.levelFilter = "0";
+        state.view = "drills";
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // Open drills directly from unit classroom (start at Lv.0 warm-up!)
     main.querySelectorAll("[data-open-drills]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.drills.subTab = "tiered";
         state.drills.unitFilter = btn.dataset.openDrills;
-        state.drills.levelFilter = "all";
+        state.drills.levelFilter = "0";
         state.view = "drills";
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Ladder level buttons
+    main.querySelectorAll("[data-set-lvl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.drills.levelFilter = btn.dataset.setLvl;
         saveState();
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });

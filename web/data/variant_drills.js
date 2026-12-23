@@ -1,5 +1,26 @@
-// Auto-merged 63 tiered variant drills across all 21 GSAT units
+// Auto-merged 84 4-stage progressive drills (Lv.0 Warmup -> Lv.1 Basic -> Lv.2 Variant -> Lv.3 Integrated)
 window.VARIANT_DRILLS = [
+  {
+    "id": "drill-trig-0",
+    "unitId": "trig",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "直角三角形基本三角比",
+    "prompt": "在直角三角形 $ABC$ 中，$\\angle C = 90^\\circ$，兩股長分別為 $\\overline{AC} = 3$、$\\overline{BC} = 4$，斜邊 $\\overline{AB} = 5$。試問 $\\sin A$ 之值為何？",
+    "options": [
+      "$\\frac{3}{5}$",
+      "$\\frac{3}{4}$",
+      "$\\frac{4}{5}$",
+      "$\\frac{4}{3}$"
+    ],
+    "answerIndex": 2,
+    "hint": "記得口訣：$\\sin$ 是「對邊除以斜邊」！角 $A$ 的對邊是 $\\overline{BC}$ 喔。",
+    "steps": [
+      "在直角三角形中，$\\sin A = \\frac{\\text{角 }A\\text{ 的對邊}}{\\text{斜邊}}$。",
+      "角 $A$ 的對邊為 $\\overline{BC} = 4$，斜邊為 $\\overline{AB} = 5$。",
+      "故 $\\sin A = \\frac{4}{5}$。太棒了，這就是三角函數最核心的起點！"
+    ]
+  },
   {
     "id": "drill-trig-1",
     "unitId": "trig",
@@ -61,6 +82,27 @@ window.VARIANT_DRILLS = [
       "步驟 1：對 $3\\sin\\left(\\frac{\\pi}{6}t\\right) - 3\\sqrt{3}\\cos\\left(\\frac{\\pi}{6}t\\right)$ 進行疊合，振幅 $R = \\sqrt{3^2 + (-3\\sqrt{3})^2} = \\sqrt{9 + 27} = 6$。",
       "步驟 2：原式可寫為 $h(t) = 6\\sin\\left(\\frac{\\pi}{6}t - \\frac{\\pi}{3}\\right) + 5$，因 $\\sin$ 的最大值為 $1$，故最高高度為 $6(1) + 5 = 11$ 公尺。",
       "步驟 3：由角頻率 $\\omega = \\frac{\\pi}{6}$，得週期 $T = \\frac{2\\pi}{\\pi/6} = 12$ 小時。"
+    ]
+  },
+  {
+    "id": "drill-line_circle-0",
+    "unitId": "line_circle",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "讀出圓的圓心與半徑",
+    "prompt": "已知坐標平面上有一圓的方程式為 $(x - 2)^2 + (y + 3)^2 = 16$，試問此圓的圓心與半徑分別為何？",
+    "options": [
+      "圓心 $(2, -3)$，半徑 $4$",
+      "圓心 $(2, -3)$，半徑 $16$",
+      "圓心 $(-2, 3)$，半徑 $16$",
+      "圓心 $(-2, 3)$，半徑 $4$"
+    ],
+    "answerIndex": 0,
+    "hint": "圓標準式為 $(x - h)^2 + (y - k)^2 = r^2$：括號裡讓它等於 $0$ 的數就是圓心，右邊要開根號才是半徑！",
+    "steps": [
+      "令 $x - 2 = 0 \\Rightarrow x = 2$；令 $y + 3 = 0 \\Rightarrow y = -3$，故圓心為 $(2, -3)$。",
+      "等號右邊是 $r^2 = 16$，開根號得半徑 $r = \\sqrt{16} = 4$。",
+      "故答案為圓心 $(2, -3)$，半徑 $4$。"
     ]
   },
   {
@@ -127,6 +169,27 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-vec2d-0",
+    "unitId": "vec2d",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "平面向量內積與垂直",
+    "prompt": "已知兩平面向量 $\\vec{u} = (2, 3)$、$\\vec{v} = (4, -1)$，試求內積 $\\vec{u} \\cdot \\vec{v}$ 之值為何？",
+    "options": [
+      "$5$",
+      "$8$",
+      "$-3$",
+      "$11$"
+    ],
+    "answerIndex": 0,
+    "hint": "坐標內積超直覺：$x$ 乘 $x$ 加上 $y$ 乘 $y$！",
+    "steps": [
+      "代入坐標內積公式：$\\vec{u} \\cdot \\vec{v} = x_1 x_2 + y_1 y_2$。",
+      "計算得 $2 \\times 4 + 3 \\times (-1) = 8 - 3 = 5$。",
+      "輕鬆拿下！記住：若內積算出來是 $0$，就代表兩向量互相垂直。"
+    ]
+  },
+  {
     "id": "drill-vec2d-1",
     "unitId": "vec2d",
     "level": 1,
@@ -187,6 +250,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：令 $a = x - 1$、$b = y + 2$，則已知條件為 $a^2 + b^2 = 10$，且 $3x + y = 3(a + 1) + (b - 2) = 3a + b + 1$。",
       "步驟 2：由柯西不等式 $(a^2 + b^2)(3^2 + 1^2) \\ge (3a + b)^2$，代入得 $10 \\times 10 \\ge (3a + b)^2 \\implies -10 \\le 3a + b \\le 10$。",
       "步驟 3：因此 $3x + y = (3a + b) + 1$ 的最大值為 $10 + 1 = 11$。"
+    ]
+  },
+  {
+    "id": "drill-det_cramer-0",
+    "unitId": "det_cramer",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "二階行列式基本計算",
+    "prompt": "試計算二階行列式 $\\begin{vmatrix} 5 & 2 \\\\ 3 & 4 \\end{vmatrix}$ 之值為何？",
+    "options": [
+      "$26$",
+      "$14$",
+      "$-14$",
+      "$20$"
+    ],
+    "answerIndex": 1,
+    "hint": "交叉相乘再相減：左上乘右下，減去右上乘左下！",
+    "steps": [
+      "依二階行列式定義：$\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix} = ad - bc$。",
+      "代入得 $5 \\times 4 - 2 \\times 3 = 20 - 6 = 14$。"
     ]
   },
   {
@@ -253,6 +336,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-vec3d-0",
+    "unitId": "vec3d",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "空間向量的長度計算",
+    "prompt": "已知空間向量 $\\vec{v} = (1, 2, 2)$，試求向量長度 $|\\vec{v}|$ 為何？",
+    "options": [
+      "$9$",
+      "$5$",
+      "$3$",
+      "$\\sqrt{5}$"
+    ],
+    "answerIndex": 2,
+    "hint": "跟平面畢氏定理完全一樣，只是多了一個 $z$ 分量：三個分量各自平方相加再開根號！",
+    "steps": [
+      "空間向量長度公式：$|\\vec{v}| = \\sqrt{x^2 + y^2 + z^2}$。",
+      "代入得 $\\sqrt{1^2 + 2^2 + 2^2} = \\sqrt{1 + 4 + 4} = \\sqrt{9} = 3$。"
+    ]
+  },
+  {
     "id": "drill-vec3d-1",
     "unitId": "vec3d",
     "level": 1,
@@ -313,6 +416,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：由四面體體積公式 $\\frac{1}{6}\\left|\\begin{vmatrix} 1 & 2 & 1 \\\\ 2 & 1 & 3 \\\\ 3 & 0 & k \\end{vmatrix}\\right| = 3$，得三階行列式的絕對值為 $18$。",
       "步驟 2：沿第一列展開行列式：$1(k - 0) - 2(2k - 9) + 1(0 - 3) = k - 4k + 18 - 3 = -3k + 15$。",
       "步驟 3：解 $|-3k + 15| = 18$，得 $-3k + 15 = 18$（$k = -1$，不合 $k > 0$）或 $-3k + 15 = -18$（$k = 11$），故 $k = 11$。"
+    ]
+  },
+  {
+    "id": "drill-space_geom-0",
+    "unitId": "space_geom",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "讀出空間平面的法向量",
+    "prompt": "空間中有一平面方程式為 $2x - 3y + 5z = 7$，試問下列哪一個向量為此平面的法向量？",
+    "options": [
+      "$(-2, -3, 5)$",
+      "$(2, -3, 5)$",
+      "$(2, 3, 5)$",
+      "$(2, -3, 7)$"
+    ],
+    "answerIndex": 1,
+    "hint": "平面 $ax + by + cz = d$ 的法向量，就是直接把 $x, y, z$ 前面的係數抄下來！",
+    "steps": [
+      "平面 $ax + by + cz = d$ 的法向量為 $\\vec{n} = (a, b, c)$。",
+      "直接讀取 $x, y, z$ 的係數（注意負號），得法向量 $(2, -3, 5)$。"
     ]
   },
   {
@@ -379,6 +502,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-sphere_geo-0",
+    "unitId": "sphere_geo",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "北緯 60 度緯線與赤道比例",
+    "prompt": "將地球視為半徑為 $R$ 的正球體。已知赤道圓周長為 $2\\pi R$，則北緯 $60^\\circ$ 的緯線圓半徑為多少？",
+    "options": [
+      "$\\frac{1}{4}R$",
+      "$R$",
+      "$\\frac{\\sqrt{3}}{2}R$",
+      "$\\frac{1}{2}R$"
+    ],
+    "answerIndex": 3,
+    "hint": "北緯 $\\theta$ 的緯線半徑公式是 $r = R\\cos\\theta$，而 $\\cos 60^\\circ = \\frac{1}{2}$！",
+    "steps": [
+      "代入緯線圓半徑公式：$r = R\\cos 60^\\circ$。",
+      "因 $\\cos 60^\\circ = \\frac{1}{2}$，故北緯 $60^\\circ$ 緯線半徑為 $\\frac{1}{2}R$（剛好是赤道的一半，數 B 超愛考！）。"
+    ]
+  },
+  {
     "id": "drill-sphere_geo-1",
     "unitId": "sphere_geo",
     "level": 1,
@@ -439,6 +582,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：甲、乙兩地經度相差 $180^\\circ$，因此兩地與地球中心、北極點落在同一個經線大圓平面上。",
       "步驟 2：甲地距北極點之球心角為 $90^\\circ - 60^\\circ = 30^\\circ$，乙地亦為 $30^\\circ$，故越過北極的大圓球心角 $\\theta = 30^\\circ + 30^\\circ = 60^\\circ = \\frac{\\pi}{3}$。",
       "步驟 3：所求球面最短距離為大圓弧長 $R \\cdot \\frac{\\pi}{3} = \\frac{\\pi}{3}R$（明顯小於沿緯線走的 $\\frac{\\pi}{2}R$）。"
+    ]
+  },
+  {
+    "id": "drill-perspective_conic-0",
+    "unitId": "perspective_conic",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "直圓錐水平截痕辨識",
+    "prompt": "有一個直立於桌面上的直圓錐（中軸垂直於桌面）。若用一個「平行於桌面」的平面去切此圓錐（不過頂點），切出來的截痕會是什麼圖形？",
+    "options": [
+      "圓",
+      "直線",
+      "雙曲線",
+      "拋物線"
+    ],
+    "answerIndex": 0,
+    "hint": "想像把一個甜筒冰淇淋水平橫切一刀，切面看起來是什麼形狀呢？",
+    "steps": [
+      "平面平行於桌面，代表平面垂直於圓錐中軸（夾角 $\\beta = 90^\\circ$）。",
+      "垂直於軸線切直圓錐，截面必為一個正圓！"
     ]
   },
   {
@@ -505,6 +668,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-golden_paper-0",
+    "unitId": "golden_paper",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "A4 影印紙的長寬比例",
+    "prompt": "國際標準的 A 系列影印紙（如 A3、A4、A5）對折一半後，新紙張與原紙張依然相似。請問 A4 紙張的「長：寬」比例最接近下列何者？",
+    "options": [
+      "$\\sqrt{3} : 1$",
+      "$\\sqrt{2} : 1$",
+      "$3 : 2$",
+      "$2 : 1$"
+    ],
+    "answerIndex": 1,
+    "hint": "設長為 $x$、寬為 $1$，對折後變成寬為 $x/2$、長為 $1$，由相似比例 $x : 1 = 1 : (x/2)$ 馬上解出！",
+    "steps": [
+      "對折後維持相似：$\\frac{\\text{長}}{\\text{寬}} = \\frac{1}{\\text{長}/2} \\implies x^2 = 2$。",
+      "故 A 系列紙張的標準長寬比為 $\\sqrt{2} : 1$（約 $1.414 : 1$）。"
+    ]
+  },
+  {
     "id": "drill-golden_paper-1",
     "unitId": "golden_paper",
     "level": 1,
@@ -565,6 +748,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：$R_1$ 長為 $\\phi$、寬為 $1$，切去邊長 $1$ 的正方形後，$R_2$ 的長為 $1$、寬為 $\\phi - 1$。",
       "步驟 2：再從 $R_2$ 切去邊長 $(\\phi - 1)$ 的正方形，得 $R_3$ 的長為 $\\phi - 1$、寬為 $1 - (\\phi - 1) = 2 - \\phi$。",
       "步驟 3：$R_3$ 面積 $= (\\phi - 1)(2 - \\phi) = 3\\phi - \\phi^2 - 2 = 3\\phi - (\\phi + 1) - 2 = 2\\phi - 3 = (1 + \\sqrt{5}) - 3 = \\sqrt{5} - 2$。"
+    ]
+  },
+  {
+    "id": "drill-poly-0",
+    "unitId": "poly",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "餘式定理一步代入",
+    "prompt": "已知多項式 $f(x) = x^3 - 2x + 5$，試問 $f(x)$ 除以 $(x - 1)$ 所得的餘式為何？",
+    "options": [
+      "$6$",
+      "$4$",
+      "$2$",
+      "$5$"
+    ],
+    "answerIndex": 1,
+    "hint": "餘式定理超好用：除以 $(x - 1)$ 的餘式，直接把 $x = 1$ 代進 $f(x)$ 就出來了！",
+    "steps": [
+      "由餘式定理，$f(x)$ 除以 $(x - 1)$ 的餘式等於 $f(1)$。",
+      "直接代入計算：$f(1) = 1^3 - 2(1) + 5 = 1 - 2 + 5 = 4$。"
     ]
   },
   {
@@ -631,6 +834,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-exp_log-0",
+    "unitId": "exp_log",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "常用對數基本求值",
+    "prompt": "試求 $\\log 20 + \\log 5$ 之值為何？（此處 $\\log$ 代表以 $10$ 為底的常用對數）",
+    "options": [
+      "$2$",
+      "$1$",
+      "$10$",
+      "$25$"
+    ],
+    "answerIndex": 0,
+    "hint": "對數相加等於真數相乘：$\\log A + \\log B = \\log(A \\times B)$！",
+    "steps": [
+      "利用對數律：$\\log 20 + \\log 5 = \\log(20 \\times 5) = \\log 100$。",
+      "因為 $10^2 = 100$，所以 $\\log 100 = 2$。"
+    ]
+  },
+  {
     "id": "drill-exp_log-1",
     "unitId": "exp_log",
     "level": 1,
@@ -691,6 +914,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：設經過 $t$ 年，依題意列不等式 $100 \\times \\left(\\frac{1}{2}\\right)^{t/15} < 10$，整理得 $\\left(\\frac{1}{2}\\right)^{t/15} < \\frac{1}{10}$，即 $2^{t/15} > 10$。",
       "步驟 2：兩邊同取常用對數（底數 $10 > 1$，不等號不變向）：$\\frac{t}{15}\\log 2 > \\log 10 = 1$。",
       "步驟 3：解得 $t > \\frac{15}{\\log 2} \\approx \\frac{15}{0.3010} \\approx 49.83$，因 $t$ 取整數年，故至少需要經過 $50$ 年。"
+    ]
+  },
+  {
+    "id": "drill-log_scale-0",
+    "unitId": "log_scale",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "分貝增加 10 dB 的強度變化",
+    "prompt": "聲音的分貝公式為 $L = 10\\log\\left(\\frac{I}{I_0}\\right)$。若背景噪音從 $50$ 分貝上升到 $60$ 分貝，聲音強度 $I$ 變為原來的幾倍？",
+    "options": [
+      "$1.2$ 倍",
+      "$10$ 倍",
+      "$2$ 倍",
+      "$100$ 倍"
+    ],
+    "answerIndex": 1,
+    "hint": "分貝每增加 $10$ 分貝，代表 $\\log(I/I_0)$ 增加了 $1$，也就是強度乘上 $10^1$！",
+    "steps": [
+      "兩者相減：$60 - 50 = 10\\log\\left(\\frac{I_2}{I_1}\\right) \\implies 1 = \\log\\left(\\frac{I_2}{I_1}\\right)$。",
+      "故 $\\frac{I_2}{I_1} = 10^1 = 10$ 倍。"
     ]
   },
   {
@@ -757,6 +1000,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-seq-0",
+    "unitId": "seq",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "等差數列第 n 項",
+    "prompt": "已知一等差數列的首項為 $a_1 = 3$，公差為 $d = 4$，試求第 $6$ 項 $a_6$ 之值為何？",
+    "options": [
+      "$27$",
+      "$23$",
+      "$19$",
+      "$24$"
+    ],
+    "answerIndex": 1,
+    "hint": "從第 $1$ 項走到第 $6$ 項，總共加了 $5$ 次公差（$a_6 = a_1 + 5d$）喔！",
+    "steps": [
+      "代入等差數列一般項公式：$a_n = a_1 + (n - 1)d$。",
+      "計算得 $a_6 = 3 + (6 - 1) \\times 4 = 3 + 20 = 23$。"
+    ]
+  },
+  {
     "id": "drill-seq-1",
     "unitId": "seq",
     "level": 1,
@@ -817,6 +1080,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：令不動點 $c = \\frac{1}{2}c + 60$，解得 $c = 120$，將遞迴式改寫為 $a_{n+1} - 120 = \\frac{1}{2}(a_n - 120)$。",
       "步驟 2：數列 $\\langle a_n - 120 \\rangle$ 為首項 $a_1 - 120 = -60$、公比為 $\\frac{1}{2}$ 的等比數列，故 $a_n - 120 = -60\\left(\\frac{1}{2}\\right)^{n-1}$。",
       "步驟 3：代入 $n = 5$ 得 $a_5 = 120 - 60 \\times \\frac{1}{16} = 120 - 3.75 = 116.25$ 毫克。"
+    ]
+  },
+  {
+    "id": "drill-induction-0",
+    "unitId": "induction",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "數學歸納法第一步驗證",
+    "prompt": "欲用數學歸納法證明「對所有正整數 $n$，恆有 $1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$」。請問證明的第一步（基底驗證）必須先檢查哪一個 $n$ 值？",
+    "options": [
+      "$n = 0$",
+      "$n = 1$",
+      "$n = 2$",
+      "$n = k$"
+    ],
+    "answerIndex": 1,
+    "hint": "數學歸納法像推骨牌，必須先推倒「第一張骨牌」（最小的正整數）！",
+    "steps": [
+      "題目範圍為「所有正整數 $n$」，最小的正整數是 $n = 1$。",
+      "驗證 $n = 1$：左式 $= 1$，右式 $= \\frac{1 \\times 2}{2} = 1$，兩邊相等，第一張骨牌成功倒下！"
     ]
   },
   {
@@ -883,6 +1166,27 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-matrix-0",
+    "unitId": "matrix",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "二階矩陣乘向量",
+    "prompt": "試計算矩陣與行向量的乘積 $\\begin{bmatrix} 1 & 2 \\\\ 3 & 0 \\end{bmatrix} \\begin{bmatrix} 4 \\\\ 5 \\end{bmatrix}$ 之結果為何？",
+    "options": [
+      "$\\begin{bmatrix} 12 \\\\ 14 \\end{bmatrix}$",
+      "$\\begin{bmatrix} 14 \\\\ 12 \\end{bmatrix}$",
+      "$\\begin{bmatrix} 4 \\\\ 15 \\end{bmatrix}$",
+      "$\\begin{bmatrix} 10 \\\\ 15 \\end{bmatrix}$"
+    ],
+    "answerIndex": 1,
+    "hint": "口訣「左列乘右行」：第一列 $(1, 2)$ 跟 $(4, 5)$ 做內積，第二列 $(3, 0)$ 跟 $(4, 5)$ 做內積！",
+    "steps": [
+      "上方元素：$1 \\times 4 + 2 \\times 5 = 4 + 10 = 14$。",
+      "下方元素：$3 \\times 4 + 0 \\times 5 = 12 + 0 = 12$。",
+      "故結果為 $\\begin{bmatrix} 14 \\\\ 12 \\end{bmatrix}$。"
+    ]
+  },
+  {
     "id": "drill-matrix-1",
     "unitId": "matrix",
     "level": 1,
@@ -943,6 +1247,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：寫出轉移矩陣 $T = \\begin{bmatrix} 0.8 & 0.3 \\\\ 0.2 & 0.7 \\end{bmatrix}$（第 1 行為甲留守與轉出比率，第 2 行為乙轉入與留守比率）。",
       "步驟 2：設穩定狀態下甲、乙市占率分別為 $p$ 與 $1-p$，滿足 $0.8p + 0.3(1 - p) = p$。",
       "步驟 3：展開化簡得 $0.5p + 0.3 = p \\implies 0.5p = 0.3 \\implies p = 0.6 = 60\\%$。"
+    ]
+  },
+  {
+    "id": "drill-matrix_shear-0",
+    "unitId": "matrix_shear",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "伸縮矩陣對坐標的影響",
+    "prompt": "將點 $P(2, 3)$ 經過伸縮矩陣 $A = \\begin{bmatrix} 3 & 0 \\\\ 0 & 2 \\end{bmatrix}$ 變換後，得到的新點坐標 $P'$ 為何？",
+    "options": [
+      "$(6, 3)$",
+      "$(5, 5)$",
+      "$(4, 9)$",
+      "$(6, 6)$"
+    ],
+    "answerIndex": 3,
+    "hint": "對角矩陣超級單純：$x$ 坐標乘以左上角 $3$，$y$ 坐標乘以右下角 $2$！",
+    "steps": [
+      "計算 $\\begin{bmatrix} 3 & 0 \\\\ 0 & 2 \\end{bmatrix}\\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix} = \\begin{bmatrix} 3 \\times 2 \\\\ 2 \\times 3 \\end{bmatrix} = \\begin{bmatrix} 6 \\\\ 6 \\end{bmatrix}$。",
+      "故新點為 $(6, 6)$，代表水平拉長 $3$ 倍、鉛直拉長 $2$ 倍。"
     ]
   },
   {
@@ -1009,6 +1333,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-num_expr-0",
+    "unitId": "num_expr",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "絕對值的數線距離意義",
+    "prompt": "試問滿足不等式 $|x - 3| \\le 2$ 的整數 $x$ 共有幾個？",
+    "options": [
+      "$6$ 個",
+      "$5$ 個",
+      "$4$ 個",
+      "$3$ 個"
+    ],
+    "answerIndex": 1,
+    "hint": "$|x - 3| \\le 2$ 的意思是「數線上到 $3$ 的距離不超過 $2$」，也就是 $3 - 2 \\le x \\le 3 + 2$！",
+    "steps": [
+      "去絕對值得到 $-2 \\le x - 3 \\le 2$，同加 $3$ 得 $1 \\le x \\le 5$。",
+      "符合的整數為 $1, 2, 3, 4, 5$，共 $5$ 個。"
+    ]
+  },
+  {
     "id": "drill-num_expr-1",
     "unitId": "num_expr",
     "level": 1,
@@ -1069,6 +1413,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：因 $x > 0, y > 0$ 且 $2x + y = 40$，對 $2x$ 與 $y$ 套用算幾不等式：$\\frac{2x + y}{2} \\ge \\sqrt{(2x)(y)}$。",
       "步驟 2：代入 $2x + y = 40$ 得 $20 \\ge \\sqrt{2xy}$，兩邊平方得 $400 \\ge 2xy \\implies xy \\le 200$。",
       "步驟 3：等號成立於 $2x = y = 20$（即 $x = 10, y = 20$），故最大面積為 $200$ 平方公尺。"
+    ]
+  },
+  {
+    "id": "drill-comb-0",
+    "unitId": "comb",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "基本組合數 C(n, k)",
+    "prompt": "班上有 $5$ 位候選人，要從中選出 $2$ 位擔任值日生（兩人職務相同、不計順序），請問共有幾種選法？",
+    "options": [
+      "$10$ 種",
+      "$7$ 種",
+      "$20$ 種",
+      "$25$ 種"
+    ],
+    "answerIndex": 0,
+    "hint": "「不計順序」就用組合 $C^5_2 = \\frac{5 \\times 4}{2 \\times 1}$！",
+    "steps": [
+      "從 $5$ 人中任選 $2$ 人且不計順序，方法數為 $C^5_2$。",
+      "計算得 $\\frac{5 \\times 4}{2 \\times 1} = 10$ 種。"
     ]
   },
   {
@@ -1135,6 +1499,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-binomial-0",
+    "unitId": "binomial",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "二項式係數總和",
+    "prompt": "試求 $(1 + x)^4$ 展開後，所有項的係數總和（即 $C^4_0 + C^4_1 + C^4_2 + C^4_3 + C^4_4$）為何？",
+    "options": [
+      "$16$",
+      "$32$",
+      "$15$",
+      "$8$"
+    ],
+    "answerIndex": 0,
+    "hint": "求多項式係數總和的萬用神招：直接把 $x = 1$ 代進去！",
+    "steps": [
+      "將 $x = 1$ 代入 $(1 + x)^4$，即得係數總和 $(1 + 1)^4 = 2^4 = 16$。",
+      "驗算：$1 + 4 + 6 + 4 + 1 = 16$，完全正確！"
+    ]
+  },
+  {
     "id": "drill-binomial-1",
     "unitId": "binomial",
     "level": 1,
@@ -1198,6 +1582,26 @@ window.VARIANT_DRILLS = [
     ]
   },
   {
+    "id": "drill-prob-0",
+    "unitId": "prob",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "擲骰子的古典機率",
+    "prompt": "投擲一顆公正的六面骰子一次，試問出現點數為「偶數」的機率為何？",
+    "options": [
+      "$\\frac{2}{3}$",
+      "$\\frac{1}{3}$",
+      "$\\frac{1}{6}$",
+      "$\\frac{1}{2}$"
+    ],
+    "answerIndex": 3,
+    "hint": "所有可能點數有 $1, 2, 3, 4, 5, 6$ 共 $6$ 種，數數看其中有幾個偶數！",
+    "steps": [
+      "樣本空間有 $6$ 種等可能結果，其中偶數點數為 $\\{2, 4, 6\\}$ 共 $3$ 種。",
+      "故機率為 $\\frac{3}{6} = \\frac{1}{2}$。"
+    ]
+  },
+  {
     "id": "drill-prob-1",
     "unitId": "prob",
     "level": 1,
@@ -1258,6 +1662,26 @@ window.VARIANT_DRILLS = [
       "步驟 1：計算抽中 $1$ 顆與 $2$ 顆紅球的機率：$P(1\\text{紅}) = \\frac{C_1^3 C_1^5}{C_2^8} = \\frac{15}{28}$，$P(2\\text{紅}) = \\frac{C_2^3}{C_2^8} = \\frac{3}{28}$。",
       "步驟 2：計算抽中紅球數量的期望值：$E(X) = 1 \\times \\frac{15}{28} + 2 \\times \\frac{3}{28} = \\frac{21}{28} = \\frac{3}{4}$ 顆（亦可直接由 $2 \\times \\frac{3}{8} = \\frac{3}{4}$ 得出）。",
       "步驟 3：獎金期望值為 $120 \\times \\frac{3}{4} = 90$ 元。"
+    ]
+  },
+  {
+    "id": "drill-stats-0",
+    "unitId": "stats",
+    "level": 0,
+    "levelTag": "Lv.0 觀念暖身",
+    "title": "全班統一加分對平均與標準差的影響",
+    "prompt": "某次數學小考全班平均為 $60$ 分、標準差為 $10$ 分。老師決定幫全班每個人都「加 $5$ 分」，則調分後的新平均與新標準差分別為何？",
+    "options": [
+      "平均 $65$ 分，標準差 $15$ 分",
+      "平均 $60$ 分，標準差 $10$ 分",
+      "平均 $65$ 分，標準差 $10$ 分",
+      "平均 $65$ 分，標準差 $5$ 分"
+    ],
+    "answerIndex": 2,
+    "hint": "全班一起往右平移 $5$ 分，平均會跟著加 $5$，但大家彼此之間的「分散程度（標準差）」完全沒變喔！",
+    "steps": [
+      "由線性轉換性質（$y = x + 5$）：新平均 $\\mu_y = 60 + 5 = 65$ 分。",
+      "加減常數不改變數據離散程度，故新標準差維持 $\\sigma_y = 10$ 分。"
     ]
   },
   {
