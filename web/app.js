@@ -1,0 +1,916 @@
+(function () {
+  const DATA = window.STUDY_DATA;
+  const STORAGE_KEY = "gsat_math_study_state_v1";
+
+  const defaultState = {
+    subject: "數A",
+    view: "dashboard",
+    selectedUnitId: "trig",
+    scenario: "current", // current | mastered | rote
+    masteredQuestions: {}, // { qId: true }
+    mistakes: {}, // { qId: true }
+    blindChecked: {}, // { "數A-0": true }
+    practice: {
+      mode: "unit", // unit | year | mistakes | exclusiveB
+      filterValue: "trig",
+      index: 0,
+      selectedChoices: [],
+      submitted: false,
+      lastScore: null,
+      sessionScores: {} // { qId: earnedPts }
+    }
+  };
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(defaultState),
+        ...parsed,
+        practice: { ...structuredClone(defaultState.practice), ...(parsed.practice || {}) }
+      };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateMistakeBadge();
+  }
+
+  function getSubjectQuestions(sub = state.subject) {
+    return DATA.questions.filter((q) => q.subject === sub);
+  }
+
+  function getSubjectUnits(sub = state.subject) {
+    const countKey = sub === "數A" ? "countA" : "countB";
+    return DATA.units
+      .filter((u) => u[countKey] > 0)
+      .sort((a, b) => b[countKey] - a[countKey]);
+  }
+
+  function rawToGrade(rawScore, sub = state.subject) {
+    const step = DATA.gradeStats[sub].avgStep;
+    if (rawScore <= 0) return 0;
+    const g = Math.ceil(rawScore / step);
+    return Math.min(15, Math.max(1, g));
+  }
+
+  function computePredictedScore(sub = state.subject) {
+    const qs = getSubjectQuestions(sub);
+    const bt = DATA.gradeStats[sub].backtest;
+    const total = qs.length;
+    const masteredCount = qs.filter((q) => state.masteredQuestions[q.id]).length;
+    const ratio = total ? masteredCount / total : 0;
+
+    // Blind spot bonus (up to +6 raw points on C-type)
+    const blinds = DATA.blindSpots[sub];
+    const blindDone = blinds.filter((_, i) => state.blindChecked[`${sub}-${i}`]).length;
+    const blindRatio = blinds.length ? blindDone / blinds.length : 0;
+
+    if (state.scenario === "mastered") {
+      const low = bt.estLow + blindRatio * 4.5;
+      const high = Math.min(98, bt.estHigh + blindRatio * 5.5);
+      return {
+        low: low.toFixed(1),
+        high: high.toFixed(1),
+        mid: ((low + high) / 2).toFixed(1),
+        gradeLow: rawToGrade(low, sub),
+        gradeHigh: rawToGrade(high, sub),
+        masteredCount,
+        total,
+        label: "若完全精熟 111–115 考古題知識點"
+      };
+    }
+    if (state.scenario === "rote") {
+      const low = sub === "數A" ? 64 : 68;
+      const high = sub === "數A" ? 74 : 77;
+      return {
+        low: low.toFixed(1),
+        high: high.toFixed(1),
+        mid: ((low + high) / 2).toFixed(1),
+        gradeLow: rawToGrade(low, sub),
+        gradeHigh: rawToGrade(high, sub),
+        masteredCount,
+        total,
+        label: "若僅背誦考古題原招（刷題記憶型）"
+      };
+    }
+
+    // Current live progress model:
+    // Baseline 22 pts (guess/basic) + mastery scaled to backtest (estLow..estHigh) + blind spot bonus
+    const base = 22;
+    const low = base + ratio * (bt.estLow - base) + blindRatio * 4.5;
+    const high = Math.min(98, base + 8 + ratio * (bt.estHigh - (base + 8)) + blindRatio * 5.5);
+    return {
+      low: low.toFixed(1),
+      high: high.toFixed(1),
+      mid: ((low + high) / 2).toFixed(1),
+      gradeLow: rawToGrade(low, sub),
+      gradeHigh: rawToGrade(high, sub),
+      masteredCount,
+      total,
+      label: `依你目前已精熟 ${masteredCount}/${total} 題＋防雷補強 ${blindDone}/${blinds.length} 項`
+    };
+  }
+
+  function updateMistakeBadge() {
+    const qs = getSubjectQuestions();
+    const count = qs.filter((q) => state.mistakes[q.id]).length;
+    const badge = document.getElementById("mistake-badge");
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderMath() {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.getElementById("app-main"), {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    }
+  }
+
+  // ===== VIEW 1: DASHBOARD =====
+  function renderDashboard() {
+    const sub = state.subject;
+    const units = getSubjectUnits(sub);
+    const stats = DATA.gradeStats[sub];
+    const pred = computePredictedScore(sub);
+    const pct = Math.round((pred.masteredCount / pred.total) * 100);
+    const countKey = sub === "數A" ? "countA" : "countB";
+
+    return `
+      <section class="card hero-predictor">
+        <div class="hero-grid">
+          <div>
+            <span class="hero-eyebrow">111–115 實證回測模型｜${sub} 專屬分數模擬器</span>
+            <h2>下一屆（116 學測）即時預估實力</h2>
+            <p class="hero-desc">${pred.label}。系統根據 111–114 回測 115 之知識點覆蓋率（${sub === "數A" ? "87%" : "90%"}）與五年官方級距即時推算。</p>
+
+            <div class="scenario-row">
+              <button class="pill-btn ${state.scenario === "current" ? "active" : ""}" data-scenario="current">📈 依目前自學進度</button>
+              <button class="pill-btn ${state.scenario === "mastered" ? "active" : ""}" data-scenario="mastered">🏆 全部精熟後預估</button>
+              <button class="pill-btn ${state.scenario === "rote" ? "active" : ""}" data-scenario="rote">📝 僅刷題記憶型預估</button>
+            </div>
+
+            <div style="margin-top:16px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.82rem;opacity:0.95;">
+                <span>${sub} 歷屆 100 題精熟進度</span>
+                <strong>${pred.masteredCount} / ${pred.total} 題 (${pct}%)</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="score-boxes">
+            <div class="score-box">
+              <div class="label">預估原始總分（滿分 100）</div>
+              <div class="value">${pred.low}–${pred.high}</div>
+              <div class="sub">歷年 15 級分均門檻：${stats.avgTop15} 分</div>
+            </div>
+            <div class="score-box">
+              <div class="label">預估學測級分（滿分 15）</div>
+              <div class="value">${pred.gradeLow === pred.gradeHigh ? pred.gradeHigh : `${pred.gradeLow}–${pred.gradeHigh}`} 級</div>
+              <div class="sub">歷年平均頂標：${stats.avgTopStandard} 級分</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h3>🎯 依命題權重排序：${sub} 單元投資報酬率總覽（點擊單元直接開始自學）</h3>
+        <button class="btn btn-primary" id="btn-quick-practice">⚡ 立即開始高頻單元刷題</button>
+      </div>
+
+      <div class="grid-3">
+        ${units.map((u) => {
+          const uQs = getSubjectQuestions(sub).filter((q) => q.unitId === u.id);
+          const uDone = uQs.filter((q) => state.masteredQuestions[q.id]).length;
+          const uPct = uQs.length ? Math.round((uDone / uQs.length) * 100) : 0;
+          const tag = sub === "數A" ? u.tagA : u.tagB;
+          return `
+            <div class="card unit-card ${u.exclusiveB ? "exclusive" : ""}" data-open-unit="${u.id}">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <span class="tag ${u.exclusiveB ? "teal" : ""}">${tag}</span>
+                  <span style="font-size:0.8rem;color:var(--text-muted);font-weight:700;">5 年出 ${u[countKey]} 題</span>
+                </div>
+                <h4 style="margin:0 0 6px;font-size:1.02rem;">${u.name}</h4>
+                <p style="margin:0;font-size:0.84rem;color:var(--text-muted);">${u.summary}</p>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted);margin-bottom:5px;">
+                  <span>精熟進度</span>
+                  <strong>${uDone}/${uQs.length} (${uPct}%)</strong>
+                </div>
+                <div class="progress-track-light">
+                  <div class="progress-fill-blue" style="width:${uPct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="section-head" style="margin-top:28px;">
+        <h3>📑 111–115 學年度 ${sub} 官方級距與五標對照表</h3>
+      </div>
+      <div class="card" style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>學年度</th>
+              <th>官方級距</th>
+              <th>15 級分門檻</th>
+              <th>14 級分門檻</th>
+              <th>頂標</th>
+              <th>前標</th>
+              <th>均標</th>
+              <th>後標</th>
+              <th>底標</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stats.years.map((y) => `
+              <tr>
+                <td><strong>${y.year} 學年度</strong></td>
+                <td>${y.step.toFixed(5)}</td>
+                <td><strong>&gt; ${y.top15.toFixed(2)} 分</strong></td>
+                <td>&gt; ${y.top14.toFixed(2)} 分</td>
+                <td><span class="tag success">${y.standards[0]} 級</span></td>
+                <td>${y.standards[1]} 級</td>
+                <td>${y.standards[2]} 級</td>
+                <td>${y.standards[3]} 級</td>
+                <td>${y.standards[4]} 級</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ===== VIEW 2: UNIT CLASSROOM =====
+  function renderClassroom() {
+    const sub = state.subject;
+    const units = getSubjectUnits(sub);
+    if (!units.some((u) => u.id === state.selectedUnitId)) {
+      state.selectedUnitId = units[0].id;
+    }
+    const unit = units.find((u) => u.id === state.selectedUnitId);
+    const uQs = getSubjectQuestions(sub)
+      .filter((q) => q.unitId === unit.id)
+      .sort((a, b) => b.year - a.year || a.num - b.num);
+    const uDone = uQs.filter((q) => state.masteredQuestions[q.id]).length;
+
+    // Group sidebar units by module
+    const modules = [...new Set(units.map((u) => u.module))];
+
+    return `
+      <div class="classroom-layout">
+        <aside class="unit-sidebar">
+          ${modules.map((mod) => `
+            <div class="sidebar-group-title">${mod}</div>
+            ${units.filter((u) => u.module === mod).map((u) => {
+              const qs = getSubjectQuestions(sub).filter((q) => q.unitId === u.id);
+              const done = qs.filter((q) => state.masteredQuestions[q.id]).length;
+              return `
+                <button class="sidebar-unit-btn ${u.id === unit.id ? "active" : ""}" data-select-unit="${u.id}">
+                  <span>${u.name}</span>
+                  <span class="sidebar-count">${done}/${qs.length}</span>
+                </button>
+              `;
+            }).join("")}
+          `).join("")}
+        </aside>
+
+        <section>
+          <div class="card" style="margin-bottom:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+              <div>
+                <span class="tag ${unit.exclusiveB ? "teal" : ""}">${sub === "數A" ? unit.tagA : unit.tagB}</span>
+                <span class="tag" style="margin-left:6px;">${unit.module}</span>
+                <h2 style="margin:8px 0 6px;font-size:1.45rem;">${unit.name}</h2>
+                <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">${unit.summary}</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元 ${uQs.length} 題</button>
+                <button class="btn btn-success" data-master-unit="${unit.id}">
+                  ${uDone === uQs.length ? "✅ 已全部精熟" : "☑️ 一鍵標記全單元精熟"}
+                </button>
+              </div>
+            </div>
+
+            <h4 style="margin:18px 0 6px;font-size:0.98rem;">📐 核心知識與必背公式</h4>
+            <div class="formula-list">
+              ${unit.formulas.map((f) => `<div class="formula-item">$$${f}$$</div>`).join("")}
+            </div>
+
+            <div class="grid-2" style="margin-top:16px;">
+              <div class="sop-box">
+                <h4>🧭 考場解題 SOP（看到關鍵字就出招）</h4>
+                <ul>${unit.sop.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+              </div>
+              <div class="trap-box">
+                <h4>⚠️ 高頻失分陷阱提醒</h4>
+                <ul>${unit.traps.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h3>📖 本單元歷屆試題全收錄（${sub} 共 ${uQs.length} 題，依年份新→舊）</h3>
+            <span style="font-size:0.85rem;color:var(--text-muted);">已精熟 ${uDone} / ${uQs.length} 題</span>
+          </div>
+
+          ${uQs.map((q) => renderQuestionCard(q)).join("")}
+        </section>
+      </div>
+    `;
+  }
+
+  function renderQuestionCard(q) {
+    const isMastered = !!state.masteredQuestions[q.id];
+    const isMistake = !!state.mistakes[q.id];
+    return `
+      <article class="q-card ${isMastered ? "mastered" : ""}" id="card-${q.id}">
+        <div class="q-header">
+          <div class="q-meta">
+            <span class="tag">${q.year} 學測 ${q.subject}</span>
+            <span class="tag teal">第 ${q.num} 題｜${q.type} (${q.points}分)</span>
+            ${isMastered ? `<span class="tag success">✅ 已精熟</span>` : ""}
+            ${isMistake ? `<span class="tag danger">🔖 錯題本</span>` : ""}
+          </div>
+          <div class="q-actions">
+            <button class="btn ${isMastered ? "btn-success" : ""}" data-toggle-master="${q.id}">
+              ${isMastered ? "✅ 已精熟" : "⬜ 標記精熟"}
+            </button>
+            <button class="btn ${isMistake ? "btn-warn" : ""}" data-toggle-mistake="${q.id}">
+              ${isMistake ? "🔖 移除錯題" : "🔖 加入錯題本"}
+            </button>
+          </div>
+        </div>
+
+        <div class="q-text">${escapeHtml(q.text)}</div>
+
+        <div class="q-actions">
+          <button class="btn btn-primary" data-toggle-reveal="ans-${q.id}">💡 顯示考點解析與官方答案</button>
+          ${q.pdfExam ? `<a class="btn" href="${encodeURI(q.pdfExam)}" target="_blank">📄 原卷 PDF（看圖表）</a>` : ""}
+          ${q.num >= 18 && q.pdfRubric ? `<a class="btn" href="${encodeURI(q.pdfRubric)}" target="_blank">📋 非選評分原則 PDF</a>` : ""}
+        </div>
+
+        <div id="ans-${q.id}" class="reveal-panel hidden">
+          <div style="margin-bottom:6px;"><strong>✅ 官方參考答案：</strong>${q.answer}</div>
+          <div><strong>🔑 核心考點與解題關鍵：</strong>${q.concept}</div>
+        </div>
+      </article>
+    `;
+  }
+
+  // ===== VIEW 3: INTERACTIVE PRACTICE =====
+  function getPracticePool() {
+    const sub = state.subject;
+    const all = getSubjectQuestions(sub);
+    const p = state.practice;
+    if (p.mode === "year") {
+      const yr = Number(p.filterValue) || 115;
+      return all.filter((q) => q.year === yr).sort((a, b) => a.num - b.num);
+    }
+    if (p.mode === "mistakes") {
+      return all.filter((q) => state.mistakes[q.id]);
+    }
+    if (p.mode === "exclusiveB") {
+      return DATA.questions.filter((q) => q.subject === "數B" && (q.unitId === "sphere_geo" || q.unitId === "perspective_conic"));
+    }
+    // default: unit
+    const units = getSubjectUnits(sub);
+    const uid = units.some((u) => u.id === p.filterValue) ? p.filterValue : units[0].id;
+    return all.filter((q) => q.unitId === uid).sort((a, b) => b.year - a.year || a.num - b.num);
+  }
+
+  function parseOfficialChoices(ansStr) {
+    const matches = ansStr.match(/\(([1-5])\)/g);
+    if (!matches) return [];
+    return matches.map((m) => m.replace(/[()]/g, ""));
+  }
+
+  function gradeChoiceQuestion(q, selected) {
+    const official = parseOfficialChoices(q.answer);
+    if (!official.length) return null;
+    if (q.type.includes("多選")) {
+      // CEEC 108 GSAT rule: 5 pts, each mismatch (missing or extra) deducts 2 pts: 0 wrong=5, 1 wrong=3, 2 wrong=1, >=3 wrong=0
+      let wrongCount = 0;
+      for (const opt of ["1", "2", "3", "4", "5"]) {
+        const inOff = official.includes(opt);
+        const inSel = selected.includes(opt);
+        if (inOff !== inSel) wrongCount++;
+      }
+      const pts = wrongCount === 0 ? 5 : wrongCount === 1 ? 3 : wrongCount === 2 ? 1 : 0;
+      return { pts, max: q.points, wrongCount, official };
+    } else {
+      const ok = selected.length === 1 && selected[0] === official[0];
+      return { pts: ok ? q.points : 0, max: q.points, wrongCount: ok ? 0 : 1, official };
+    }
+  }
+
+  function renderPractice() {
+    const sub = state.subject;
+    const units = getSubjectUnits(sub);
+    const p = state.practice;
+    const pool = getPracticePool();
+    if (p.index >= pool.length) p.index = 0;
+    const q = pool[p.index];
+
+    const sessionEarned = Object.values(p.sessionScores).reduce((a, b) => a + b, 0);
+    const sessionCount = Object.keys(p.sessionScores).length;
+
+    return `
+      <section class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn ${p.mode === "unit" ? "btn-primary" : ""}" data-pmode="unit">📚 依單元刷題</button>
+            <button class="btn ${p.mode === "year" ? "btn-primary" : ""}" data-pmode="year">📝 依年份整卷模擬</button>
+            <button class="btn ${p.mode === "mistakes" ? "btn-primary" : ""}" data-pmode="mistakes">🔖 錯題本專攻</button>
+            ${sub === "數B" ? `<button class="btn ${p.mode === "exclusiveB" ? "btn-primary" : ""}" data-pmode="exclusiveB">🌟 數B 專屬必拿衝刺</button>` : ""}
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            ${p.mode === "unit" ? `
+              <select id="practice-filter" class="btn" style="padding:7px 10px;">
+                ${units.map((u) => `<option value="${u.id}" ${p.filterValue === u.id ? "selected" : ""}>${u.name} (${sub === "數A" ? u.countA : u.countB}題)</option>`).join("")}
+              </select>
+            ` : ""}
+            ${p.mode === "year" ? `
+              <select id="practice-filter" class="btn" style="padding:7px 10px;">
+                ${[115, 114, 113, 112, 111].map((yr) => `<option value="${yr}" ${Number(p.filterValue) === yr ? "selected" : ""}>${yr} 學年度 ${sub}（20題）</option>`).join("")}
+              </select>
+            ` : ""}
+            <span class="tag success">本次作答：${sessionCount} 題｜累積得分 ${sessionEarned} 分</span>
+          </div>
+        </div>
+      </section>
+
+      ${!q ? `
+        <div class="card" style="text-align:center;padding:48px 20px;">
+          <h3>目前清單中沒有題目</h3>
+          <p style="color:var(--text-muted);">若是「錯題本專攻」，請先在單元教室或刷題時將不熟的題目加入錯題本！</p>
+        </div>
+      ` : renderPracticeQuestion(q, p.index, pool.length)}
+    `;
+  }
+
+  function renderPracticeQuestion(q, idx, total) {
+    const p = state.practice;
+    const isChoice = q.type.includes("單選") || q.type.includes("多選");
+    const isMulti = q.type.includes("多選");
+    const officialChoices = parseOfficialChoices(q.answer);
+    const unitObj = DATA.units.find((u) => u.id === q.unitId);
+
+    let feedbackHtml = "";
+    if (p.submitted) {
+      if (isChoice && p.lastScore) {
+        const cls = p.lastScore.pts === p.lastScore.max ? "ok" : p.lastScore.pts > 0 ? "partial" : "bad";
+        feedbackHtml = `
+          <div class="feedback-banner ${cls}">
+            ${p.lastScore.pts === p.lastScore.max ? "🎉 完全正確！" : p.lastScore.pts > 0 ? "⚡ 部分得分（依大考中心多選倒扣計分）" : "❌ 答錯了，建議加入錯題本並複習考點！"}
+            本題得分：<strong>${p.lastScore.pts} / ${p.lastScore.max} 分</strong>（官方答案：${q.answer}）
+          </div>
+        `;
+      }
+    }
+
+    return `
+      <div class="card">
+        <div class="q-header">
+          <div class="q-meta">
+            <span class="tag">${idx + 1} / ${total}</span>
+            <span class="tag">${q.year} 學測 ${q.subject} 第 ${q.num} 題</span>
+            <span class="tag teal">${q.type}（${q.points} 分）</span>
+            <span class="tag">${unitObj ? unitObj.name : q.unitRaw}</span>
+          </div>
+          <div class="q-actions">
+            <button class="btn" id="btn-prev-q" ${idx === 0 ? "disabled" : ""}>← 上一題</button>
+            <button class="btn" id="btn-next-q" ${idx >= total - 1 ? "disabled" : ""}>下一題 →</button>
+          </div>
+        </div>
+
+        <div class="q-text">${escapeHtml(q.text)}</div>
+
+        <div style="margin:12px 0;">
+          ${isChoice ? `
+            <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:6px;">
+              ${isMulti ? "多選題（請點選所有正確選項，依大考中心規定錯 1 選項扣 2 分）：" : "單選題（請點選 1 個正確選項）："}
+            </div>
+            <div class="choice-grid">
+              ${["1", "2", "3", "4", "5"].map((opt) => {
+                let cls = "";
+                const sel = p.selectedChoices.includes(opt);
+                if (p.submitted) {
+                  if (officialChoices.includes(opt)) cls = "correct";
+                  else if (sel) cls = "wrong";
+                } else if (sel) {
+                  cls = "selected";
+                }
+                return `<button class="choice-btn ${cls}" data-choice="${opt}" ${p.submitted ? "disabled" : ""}>(${opt})</button>`;
+              }).join("")}
+            </div>
+            ${!p.submitted ? `<button class="btn btn-primary" id="btn-submit-choice">✅ 送出對答案</button>` : ""}
+          ` : `
+            <div style="font-size:0.88rem;color:var(--text-muted);margin-bottom:10px;">
+              本題為<strong>${q.type}</strong>，建議在紙上完整演算後，點擊下方核對官方答案與評分原則並自評得分：
+            </div>
+            ${!p.submitted ? `
+              <button class="btn btn-primary" id="btn-reveal-self">👀 展開官方答案與解析並自評</button>
+            ` : `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-success" data-self-score="${q.points}">✅ 我完全答對（+${q.points} 分並標記精熟）</button>
+                <button class="btn btn-warn" data-self-score="${Math.round(q.points * 0.5)}">⚡ 寫出部分步驟（+${Math.round(q.points * 0.5)} 分）</button>
+                <button class="btn" data-self-score="0">❌ 不會／算錯（+0 分並加入錯題本）</button>
+              </div>
+            `}
+          `}
+        </div>
+
+        ${feedbackHtml}
+
+        ${p.submitted ? `
+          <div class="reveal-panel">
+            <div style="margin-bottom:6px;"><strong>✅ 官方參考答案：</strong>${q.answer}</div>
+            <div style="margin-bottom:10px;"><strong>🔑 核心考點與解題關鍵：</strong>${q.concept}</div>
+            <div class="q-actions">
+              <button class="btn ${state.masteredQuestions[q.id] ? "btn-success" : ""}" data-toggle-master="${q.id}">
+                ${state.masteredQuestions[q.id] ? "✅ 已精熟" : "⬜ 標記精熟"}
+              </button>
+              <button class="btn ${state.mistakes[q.id] ? "btn-warn" : ""}" data-toggle-mistake="${q.id}">
+                ${state.mistakes[q.id] ? "🔖 已在錯題本" : "🔖 加入錯題本"}
+              </button>
+              ${q.pdfExam ? `<a class="btn" href="${encodeURI(q.pdfExam)}" target="_blank">📄 開啟原卷 PDF</a>` : ""}
+              ${q.num >= 18 && q.pdfRubric ? `<a class="btn" href="${encodeURI(q.pdfRubric)}" target="_blank">📋 非選評分原則 PDF</a>` : ""}
+              ${idx < total - 1 ? `<button class="btn btn-primary" id="btn-next-q-2">繼續下一題 →</button>` : ""}
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // ===== VIEW 4: BLIND SPOTS =====
+  function renderBlindSpots() {
+    const sub = state.subject;
+    const list = DATA.blindSpots[sub];
+    const done = list.filter((_, i) => state.blindChecked[`${sub}-${i}`]).length;
+    return `
+      <section class="card" style="margin-bottom:18px;">
+        <span class="tag warn">實證回測防雷指南｜補齊最後 10–13 分</span>
+        <h2 style="margin:8px 0 6px;">🛡️ 116 學測 ${sub}「衝刺 15 級分」防雷盲區清單</h2>
+        <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">
+          根據我們以 111–114 回測 115 的研究：精熟考古題已可覆蓋 <strong>${sub === "數A" ? "87%" : "90%"}</strong> 考點，但每年都會出現 1–2 題「前四年未出、但在 108 課綱內」的冷門突襲題或原創壓軸題。每完成一項補強並勾選，首頁的「預估分數模擬器」將同步提升！
+        </p>
+        <div style="margin-top:12px;font-size:0.88rem;font-weight:700;color:var(--accent);">
+          已完成補強：${done} / ${list.length} 項
+        </div>
+      </section>
+
+      ${list.map((b, i) => {
+        const key = `${sub}-${i}`;
+        const checked = !!state.blindChecked[key];
+        return `
+          <label class="blind-card ${checked ? "checked" : ""}">
+            <input type="checkbox" data-blind-key="${key}" ${checked ? "checked" : ""} />
+            <div>
+              <h4 style="margin:0 0 4px;font-size:1.02rem;">${b.title}</h4>
+              <p style="margin:0 0 6px;font-size:0.88rem;color:var(--text-muted);"><strong>為何是盲區：</strong>${b.reason}</p>
+              <p style="margin:0;font-size:0.88rem;color:#0f766e;"><strong>✅ 補強行動：</strong>${b.action}</p>
+            </div>
+          </label>
+        `;
+      }).join("")}
+    `;
+  }
+
+  // ===== RENDER & EVENT BINDING =====
+  function render() {
+    // Sync top controls
+    document.querySelectorAll(".sub-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.subject === state.subject);
+    });
+    document.querySelectorAll(".nav-tab").forEach((t) => {
+      t.classList.toggle("active", t.dataset.view === state.view);
+    });
+    updateMistakeBadge();
+
+    const main = document.getElementById("app-main");
+    if (state.view === "dashboard") main.innerHTML = renderDashboard();
+    else if (state.view === "classroom") main.innerHTML = renderClassroom();
+    else if (state.view === "practice") main.innerHTML = renderPractice();
+    else if (state.view === "blindspots") main.innerHTML = renderBlindSpots();
+
+    bindDynamicEvents();
+    renderMath();
+  }
+
+  function bindDynamicEvents() {
+    const main = document.getElementById("app-main");
+
+    // Scenario buttons
+    main.querySelectorAll("[data-scenario]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.scenario = btn.dataset.scenario;
+        saveState();
+        render();
+      });
+    });
+
+    // Open unit from dashboard
+    main.querySelectorAll("[data-open-unit]").forEach((card) => {
+      card.addEventListener("click", () => {
+        state.selectedUnitId = card.dataset.openUnit;
+        state.view = "classroom";
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Quick practice button
+    const quickBtn = document.getElementById("btn-quick-practice");
+    if (quickBtn) {
+      quickBtn.addEventListener("click", () => {
+        const topUnit = getSubjectUnits()[0];
+        state.practice.mode = "unit";
+        state.practice.filterValue = topUnit.id;
+        state.practice.index = 0;
+        state.practice.selectedChoices = [];
+        state.practice.submitted = false;
+        state.view = "practice";
+        saveState();
+        render();
+      });
+    }
+
+    // Sidebar unit switch
+    main.querySelectorAll("[data-select-unit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedUnitId = btn.dataset.selectUnit;
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Practice unit from classroom
+    main.querySelectorAll("[data-practice-unit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.practice.mode = "unit";
+        state.practice.filterValue = btn.dataset.practiceUnit;
+        state.practice.index = 0;
+        state.practice.selectedChoices = [];
+        state.practice.submitted = false;
+        state.view = "practice";
+        saveState();
+        render();
+      });
+    });
+
+    // Mark whole unit mastered
+    main.querySelectorAll("[data-master-unit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.dataset.masterUnit;
+        const qs = getSubjectQuestions().filter((q) => q.unitId === uid);
+        const allDone = qs.every((q) => state.masteredQuestions[q.id]);
+        qs.forEach((q) => {
+          if (allDone) delete state.masteredQuestions[q.id];
+          else state.masteredQuestions[q.id] = true;
+        });
+        saveState();
+        render();
+      });
+    });
+
+    // Reveal answer panel
+    main.querySelectorAll("[data-toggle-reveal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.toggleReveal);
+        if (target) {
+          target.classList.toggle("hidden");
+          renderMath();
+        }
+      });
+    });
+
+    // Toggle mastered
+    main.querySelectorAll("[data-toggle-master]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.toggleMaster;
+        if (state.masteredQuestions[id]) delete state.masteredQuestions[id];
+        else state.masteredQuestions[id] = true;
+        saveState();
+        render();
+      });
+    });
+
+    // Toggle mistake
+    main.querySelectorAll("[data-toggle-mistake]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.toggleMistake;
+        if (state.mistakes[id]) delete state.mistakes[id];
+        else state.mistakes[id] = true;
+        saveState();
+        render();
+      });
+    });
+
+    // Practice mode buttons
+    main.querySelectorAll("[data-pmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.practice.mode = btn.dataset.pmode;
+        if (btn.dataset.pmode === "year") state.practice.filterValue = 115;
+        if (btn.dataset.pmode === "unit") state.practice.filterValue = getSubjectUnits()[0].id;
+        state.practice.index = 0;
+        state.practice.selectedChoices = [];
+        state.practice.submitted = false;
+        saveState();
+        render();
+      });
+    });
+
+    const pFilter = document.getElementById("practice-filter");
+    if (pFilter) {
+      pFilter.addEventListener("change", () => {
+        state.practice.filterValue = pFilter.value;
+        state.practice.index = 0;
+        state.practice.selectedChoices = [];
+        state.practice.submitted = false;
+        saveState();
+        render();
+      });
+    }
+
+    // Practice choices
+    main.querySelectorAll("[data-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pool = getPracticePool();
+        const q = pool[state.practice.index];
+        const opt = btn.dataset.choice;
+        if (q.type.includes("多選")) {
+          const arr = state.practice.selectedChoices;
+          const idx = arr.indexOf(opt);
+          if (idx >= 0) arr.splice(idx, 1);
+          else arr.push(opt);
+        } else {
+          state.practice.selectedChoices = [opt];
+        }
+        render();
+      });
+    });
+
+    const submitChoice = document.getElementById("btn-submit-choice");
+    if (submitChoice) {
+      submitChoice.addEventListener("click", () => {
+        const pool = getPracticePool();
+        const q = pool[state.practice.index];
+        if (!state.practice.selectedChoices.length) {
+          alert("請先點選至少一個選項！");
+          return;
+        }
+        const res = gradeChoiceQuestion(q, state.practice.selectedChoices);
+        state.practice.submitted = true;
+        state.practice.lastScore = res;
+        if (res) {
+          state.practice.sessionScores[q.id] = res.pts;
+          if (res.pts === res.max) state.masteredQuestions[q.id] = true;
+          else state.mistakes[q.id] = true;
+        }
+        saveState();
+        render();
+      });
+    }
+
+    const revealSelf = document.getElementById("btn-reveal-self");
+    if (revealSelf) {
+      revealSelf.addEventListener("click", () => {
+        state.practice.submitted = true;
+        state.practice.lastScore = null;
+        render();
+      });
+    }
+
+    main.querySelectorAll("[data-self-score]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pool = getPracticePool();
+        const q = pool[state.practice.index];
+        const pts = Number(btn.dataset.selfScore);
+        state.practice.sessionScores[q.id] = pts;
+        if (pts === q.points) state.masteredQuestions[q.id] = true;
+        else if (pts === 0) state.mistakes[q.id] = true;
+        if (state.practice.index < pool.length - 1) {
+          state.practice.index++;
+          state.practice.selectedChoices = [];
+          state.practice.submitted = false;
+        }
+        saveState();
+        render();
+      });
+    });
+
+    const prevQ = document.getElementById("btn-prev-q");
+    if (prevQ) {
+      prevQ.addEventListener("click", () => {
+        if (state.practice.index > 0) {
+          state.practice.index--;
+          state.practice.selectedChoices = [];
+          state.practice.submitted = false;
+          render();
+        }
+      });
+    }
+
+    const goNext = () => {
+      const pool = getPracticePool();
+      if (state.practice.index < pool.length - 1) {
+        state.practice.index++;
+        state.practice.selectedChoices = [];
+        state.practice.submitted = false;
+        render();
+      }
+    };
+    const nextQ = document.getElementById("btn-next-q");
+    const nextQ2 = document.getElementById("btn-next-q-2");
+    if (nextQ) nextQ.addEventListener("click", goNext);
+    if (nextQ2) nextQ2.addEventListener("click", goNext);
+
+    // Blind spots checkboxes
+    main.querySelectorAll("[data-blind-key]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const k = chk.dataset.blindKey;
+        if (chk.checked) state.blindChecked[k] = true;
+        else delete state.blindChecked[k];
+        saveState();
+        render();
+      });
+    });
+  }
+
+  // Static topbar & nav listeners
+  document.querySelectorAll(".sub-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.subject = btn.dataset.subject;
+      state.practice.index = 0;
+      state.practice.selectedChoices = [];
+      state.practice.submitted = false;
+      if (state.practice.mode === "exclusiveB" && state.subject === "數A") {
+        state.practice.mode = "unit";
+      }
+      saveState();
+      render();
+    });
+  });
+
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.view = tab.dataset.view;
+      saveState();
+      render();
+    });
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    if (confirm("確定要清除所有已精熟標記、錯題本與防雷進度嗎？")) {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(defaultState);
+      render();
+    }
+  });
+
+  // Initial render (wait briefly if KaTeX deferred script is still loading)
+  window.addEventListener("DOMContentLoaded", () => {
+    render();
+    setTimeout(renderMath, 400);
+  });
+})();

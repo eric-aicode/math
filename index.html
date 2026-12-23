@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高中數學學測自學攻略｜111–115 歷屆試題與分數預估系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">∑</div>
+        <div>
+          <h1>學測數學自學攻略</h1>
+          <p class="brand-sub">108 課綱 111–115 歷屆 200 題實證教學系統</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="subject-switch" role="tablist" aria-label="考科切換">
+          <button id="btn-sub-a" class="sub-btn active" data-subject="數A">數學 A（理工醫商）</button>
+          <button id="btn-sub-b" class="sub-btn" data-subject="數B">數學 B（文法商藝）</button>
+        </div>
+        <button id="btn-reset" class="ghost-btn" title="重設本機學習進度">重設進度</button>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="main-nav" aria-label="主要功能導覽">
+      <button class="nav-tab active" data-view="dashboard">
+        <span class="nav-icon">📊</span> 戰略總覽與分數預估
+      </button>
+      <button class="nav-tab" data-view="classroom">
+        <span class="nav-icon">📚</span> 分單元自學教室
+      </button>
+      <button class="nav-tab" data-view="practice">
+        <span class="nav-icon">✍️</span> 互動刷題與模擬考
+        <span id="mistake-badge" class="badge hidden">0</span>
+      </button>
+      <button class="nav-tab" data-view="blindspots">
+        <span class="nav-icon">🛡️</span> 116 滿級分防雷清單
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="app-main" class="main-content">
+      <!-- Dynamic views rendered by web/app.js -->
+    </main>
+
+    <footer class="footer">
+      <p>試題與官方答案來源：財團法人大學入學考試中心（CEEC）111–115 學年度公開試題專區｜本系統進度自動儲存於瀏覽器本機。</p>
+    </footer>
+  </div>
+
+  <script src="web/data/study_data.js"></script>
+  <script src="web/app.js"></script>
+</body>
+</html>
