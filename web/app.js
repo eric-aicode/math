@@ -48,9 +48,10 @@
   }
 
   function getSubjectUnits(sub = state.subject) {
+    const scopeKey = sub === "數A" ? "scopeA" : "scopeB";
     const countKey = sub === "數A" ? "countA" : "countB";
     return DATA.units
-      .filter((u) => u[countKey] > 0)
+      .filter((u) => u[scopeKey])
       .sort((a, b) => b[countKey] - a[countKey]);
   }
 
@@ -214,24 +215,32 @@
           const uDone = uQs.filter((q) => state.masteredQuestions[q.id]).length;
           const uPct = uQs.length ? Math.round((uDone / uQs.length) * 100) : 0;
           const tag = sub === "數A" ? u.tagA : u.tagB;
+          const isZero = u[countKey] === 0;
+          const tagClass = isZero ? "warn" : (u.exclusiveB ? "teal" : "");
           return `
             <div class="card unit-card ${u.exclusiveB ? "exclusive" : ""}" data-open-unit="${u.id}">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-                  <span class="tag ${u.exclusiveB ? "teal" : ""}">${tag}</span>
-                  <span style="font-size:0.8rem;color:var(--text-muted);font-weight:700;">5 年出 ${u[countKey]} 題</span>
+                  <span class="tag ${tagClass}">${tag}</span>
+                  <span style="font-size:0.8rem;color:${isZero ? "var(--warn)" : "var(--text-muted)"};font-weight:700;">5 年出 ${u[countKey]} 題</span>
                 </div>
                 <h4 style="margin:0 0 6px;font-size:1.02rem;">${u.name}</h4>
                 <p style="margin:0;font-size:0.84rem;color:var(--text-muted);">${u.summary}</p>
               </div>
               <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted);margin-bottom:5px;">
-                  <span>精熟進度</span>
-                  <strong>${uDone}/${uQs.length} (${uPct}%)</strong>
-                </div>
-                <div class="progress-track-light">
-                  <div class="progress-fill-blue" style="width:${uPct}%"></div>
-                </div>
+                ${isZero ? `
+                  <div style="font-size:0.78rem;color:var(--warn);font-weight:600;">
+                    ⚠️ 111–115 未單獨命題（0 題）｜點擊熟記核心公式防雷
+                  </div>
+                ` : `
+                  <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted);margin-bottom:5px;">
+                    <span>精熟進度</span>
+                    <strong>${uDone}/${uQs.length} (${uPct}%)</strong>
+                  </div>
+                  <div class="progress-track-light">
+                    <div class="progress-fill-blue" style="width:${uPct}%"></div>
+                  </div>
+                `}
               </div>
             </div>
           `;
@@ -303,7 +312,7 @@
               return `
                 <button class="sidebar-unit-btn ${u.id === unit.id ? "active" : ""}" data-select-unit="${u.id}">
                   <span>${u.name}</span>
-                  <span class="sidebar-count">${done}/${qs.length}</span>
+                  <span class="sidebar-count" style="${qs.length === 0 ? "color:var(--warn);" : ""}">${qs.length === 0 ? "0 題" : `${done}/${qs.length}`}</span>
                 </button>
               `;
             }).join("")}
@@ -320,10 +329,14 @@
                 <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">${unit.summary}</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元 ${uQs.length} 題</button>
-                <button class="btn btn-success" data-master-unit="${unit.id}">
-                  ${uDone === uQs.length ? "✅ 已全部精熟" : "☑️ 一鍵標記全單元精熟"}
-                </button>
+                ${uQs.length > 0 ? `
+                  <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元 ${uQs.length} 題</button>
+                  <button class="btn btn-success" data-master-unit="${unit.id}">
+                    ${uDone === uQs.length ? "✅ 已全部精熟" : "☑️ 一鍵標記全單元精熟"}
+                  </button>
+                ` : `
+                  <span class="tag warn" style="padding:7px 12px;font-size:0.84rem;">⚠️ 111–115 歷屆 0 題（課綱內防雷單元）</span>
+                `}
               </div>
             </div>
 
@@ -345,11 +358,18 @@
           </div>
 
           <div class="section-head">
-            <h3>📖 本單元歷屆試題全收錄（${sub} 共 ${uQs.length} 題，依年份新→舊）</h3>
-            <span style="font-size:0.85rem;color:var(--text-muted);">已精熟 ${uDone} / ${uQs.length} 題</span>
+            <h3>📖 本單元歷屆試題全收錄（${sub} 共 ${uQs.length} 題${uQs.length > 0 ? "，依年份新→舊" : ""}）</h3>
+            <span style="font-size:0.85rem;color:var(--text-muted);">${uQs.length > 0 ? `已精熟 ${uDone} / ${uQs.length} 題` : "近 5 年尚未單獨出題"}</span>
           </div>
 
-          ${uQs.map((q) => renderQuestionCard(q)).join("")}
+          ${uQs.length > 0 ? uQs.map((q) => renderQuestionCard(q)).join("") : `
+            <div class="card" style="text-align:center;padding:34px 20px;background:var(--warn-soft);border-color:#fde68a;">
+              <h4 style="margin:0 0 8px;color:#92400e;">本單元在 111–115 學年度 ${sub} 正式試卷中共有 0 題</h4>
+              <p style="margin:0;font-size:0.9rem;color:#78350f;">
+                此主題仍屬於 108 課綱 ${sub} 學測正式測驗範圍！如同 115 數 B 突然考出前四年沒考的「二維數據迴歸直線」，建議你務必熟記上方核心公式與解題 SOP，避免下一屆輪動突襲失分。
+              </p>
+            </div>
+          `}
         </section>
       </div>
     `;
@@ -463,7 +483,10 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             ${p.mode === "unit" ? `
               <select id="practice-filter" class="btn" style="padding:7px 10px;">
-                ${units.map((u) => `<option value="${u.id}" ${p.filterValue === u.id ? "selected" : ""}>${u.name} (${sub === "數A" ? u.countA : u.countB}題)</option>`).join("")}
+                ${units.map((u) => {
+                  const cnt = sub === "數A" ? u.countA : u.countB;
+                  return `<option value="${u.id}" ${p.filterValue === u.id ? "selected" : ""} ${cnt === 0 ? "disabled" : ""}>${u.name} (${cnt}題${cnt === 0 ? " - 未命題" : ""})</option>`;
+                }).join("")}
               </select>
             ` : ""}
             ${p.mode === "year" ? `
