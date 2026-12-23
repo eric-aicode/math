@@ -63,6 +63,34 @@
     </footer>
   </div>
 
+  <!-- Print Configuration Modal -->
+  <div id="print-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="print-modal-title">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="print-modal-title" style="margin:0;font-size:1.15rem;">🖨️ 列印分單元複習講義與試題卷（A4）</h3>
+        <button id="btn-close-print-modal" class="ghost-btn">✕ 關閉</button>
+      </div>
+      <p id="print-modal-subtitle" style="margin:0 0 14px;font-size:0.88rem;color:var(--text-muted);"></p>
+
+      <div class="print-opt-group">
+        <label class="print-chk"><input type="checkbox" id="popt-review" checked /> <strong>第一部分：核心複習講義</strong>（必背公式、考場解題 SOP、陷阱提醒）</label>
+        <label class="print-chk"><input type="checkbox" id="popt-drills" checked /> <strong>第二部分：四階循序練習題</strong>（Lv.0 暖身 → Lv.1 基礎 → Lv.2 變形 → Lv.3 進階）</label>
+        <label class="print-chk" id="popt-b-wrap"><input type="checkbox" id="popt-b" checked /> <strong>第三部分：數 B 同單元暖身真題</strong>（大考中心暖身橋樑題）</label>
+        <label class="print-chk"><input type="checkbox" id="popt-past" checked /> <strong>第四部分：本單元正式歷屆考古題</strong>（111–115 學年度）</label>
+        <label class="print-chk"><input type="checkbox" id="popt-answers" checked /> <strong>第五部分（自動換頁）：參考答案與分步詳解附錄</strong>（方便印出後分開對答案）</label>
+        <label class="print-chk"><input type="checkbox" id="popt-space" checked /> <strong>每題附作答計算留白區</strong>（取消勾選則為省紙精簡版）</label>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+        <button id="btn-cancel-print" class="btn">取消</button>
+        <button id="btn-do-print" class="btn btn-primary">🖨️ 立即開啟列印／另存 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated A4 Print Container (Visible only when printing) -->
+  <div id="print-sheet" class="print-only"></div>
+
   <script src="web/data/study_data.js"></script>
   <script src="web/data/variant_drills.js"></script>
   <script src="web/drill_engine.js"></script>

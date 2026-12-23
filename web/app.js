@@ -368,9 +368,10 @@
                 <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">${unit.summary}</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" data-open-print="${unit.id}">🖨️ 列印本單元複習與試題卷</button>
                 <button class="btn btn-success" data-open-drills="${unit.id}">🌱 從 Lv.0 暖身循序闖關（4 階）</button>
                 ${uQs.length > 0 ? `
-                  <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元歷屆 ${uQs.length} 題</button>
+                  <button class="btn" data-practice-unit="${unit.id}">✍️ 刷本單元歷屆 ${uQs.length} 題</button>
                   <button class="btn" data-master-unit="${unit.id}">
                     ${uDone === uQs.length ? "✅ 已全部精熟" : "☑️ 一鍵標記全單元精熟"}
                   </button>
@@ -1216,6 +1217,13 @@
       });
     }
 
+    // Open print configuration modal for current unit
+    main.querySelectorAll("[data-open-print]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openPrintModal(btn.dataset.openPrint);
+      });
+    });
+
     // Open drills directly from unit classroom (start at Lv.0 warm-up!)
     main.querySelectorAll("[data-open-drills]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1344,6 +1352,205 @@
     if (genNext1) genNext1.addEventListener("click", nextGen);
     if (genNext2) genNext2.addEventListener("click", nextGen);
   }
+
+  // ===== PRINTABLE UNIT WORKSHEET BUILDER =====
+  let printUnitId = null;
+
+  function openPrintModal(unitId) {
+    printUnitId = unitId;
+    const sub = state.subject;
+    const unit = DATA.units.find((u) => u.id === unitId);
+    if (!unit) return;
+    const uQs = getSubjectQuestions(sub).filter((q) => q.unitId === unitId);
+    const uQsB = (sub === "數A" && unit.scopeB)
+      ? DATA.questions.filter((q) => q.subject === "數B" && q.unitId === unitId)
+      : [];
+    const uDrills = VARIANT_DRILLS.filter((d) => d.unitId === unitId);
+
+    document.getElementById("print-modal-subtitle").textContent =
+      `考科：${sub}｜單元：${unit.name}（含 ${uDrills.length} 題四階類題、${uQs.length} 題${sub}歷屆${uQsB.length ? `、${uQsB.length} 題數B暖身真題` : ""}）`;
+
+    const bWrap = document.getElementById("popt-b-wrap");
+    if (sub === "數A" && uQsB.length > 0) {
+      bWrap.classList.remove("hidden");
+      document.getElementById("popt-b").checked = !!state.includeBInA;
+    } else {
+      bWrap.classList.add("hidden");
+      document.getElementById("popt-b").checked = false;
+    }
+
+    document.getElementById("print-modal").classList.remove("hidden");
+  }
+
+  function closePrintModal() {
+    document.getElementById("print-modal").classList.add("hidden");
+  }
+
+  function buildAndPrintWorksheet() {
+    const sub = state.subject;
+    const unit = DATA.units.find((u) => u.id === printUnitId);
+    if (!unit) return;
+
+    const incReview = document.getElementById("popt-review").checked;
+    const incDrills = document.getElementById("popt-drills").checked;
+    const incB = document.getElementById("popt-b").checked && sub === "數A" && unit.scopeB;
+    const incPast = document.getElementById("popt-past").checked;
+    const incAns = document.getElementById("popt-answers").checked;
+    const incSpace = document.getElementById("popt-space").checked;
+
+    const uDrills = VARIANT_DRILLS.filter((d) => d.unitId === unit.id).sort((a, b) => a.level - b.level);
+    const uQsB = incB
+      ? DATA.questions.filter((q) => q.subject === "數B" && q.unitId === unit.id).sort((a, b) => b.year - a.year || a.num - b.num)
+      : [];
+    const uQs = incPast
+      ? getSubjectQuestions(sub).filter((q) => q.unitId === unit.id).sort((a, b) => b.year - a.year || a.num - b.num)
+      : [];
+
+    const keys = ["A", "B", "C", "D"];
+    let html = `
+      <div class="ps-header">
+        <div>
+          <h1>學測數學分單元複習與實戰試題卷｜${unit.name}</h1>
+          <div class="ps-meta">適用考科：${sub}（${unit.module}）｜${sub === "數A" ? unit.tagA : unit.tagB}｜108 課綱 111–115 歷屆精選</div>
+        </div>
+        <div class="ps-meta" style="text-align:right;white-space:nowrap;">
+          日期：____ / ____ / ____<br/>
+          自我檢核得分：______ 分
+        </div>
+      </div>
+    `;
+
+    if (incReview) {
+      html += `
+        <div class="ps-section-title">壹、核心觀念與必背公式複習講義</div>
+        <div class="ps-review-box">
+          <div style="font-size:9.5pt;margin-bottom:6px;color:#334155;"><strong>單元導讀：</strong>${escapeHtml(unit.summary)}</div>
+          ${unit.formulas.map((f) => `<div class="ps-formula">$$${f}$$</div>`).join("")}
+          <div class="ps-two-col">
+            <div>
+              <strong style="font-size:9.6pt;">🧭 考場解題 SOP</strong>
+              <ul style="margin:4px 0 0;padding-left:16px;font-size:9.2pt;">
+                ${unit.sop.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}
+              </ul>
+            </div>
+            <div>
+              <strong style="font-size:9.6pt;">⚠️ 高頻失分陷阱</strong>
+              <ul style="margin:4px 0 0;padding-left:16px;font-size:9.2pt;">
+                ${unit.traps.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (incDrills && uDrills.length > 0) {
+      html += `<div class="ps-section-title">貳、四階循序漸進練習題（從暖身到進階，共 ${uDrills.length} 題）</div>`;
+      html += uDrills.map((d, i) => `
+        <div class="ps-q">
+          <div class="ps-q-head">
+            <span>【階梯第 ${i + 1} 題】${d.levelTag}｜${escapeHtml(d.title)}</span>
+            <span>作答：( &nbsp;&nbsp;&nbsp;&nbsp; )</span>
+          </div>
+          <div class="ps-q-body">${d.prompt}</div>
+          <div class="ps-opts">
+            ${d.options.map((opt, oi) => `<div>(${keys[oi]}) ${opt}</div>`).join("")}
+          </div>
+          ${incSpace ? `<div class="ps-work-space">計算與演算區</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    if (incB && uQsB.length > 0) {
+      html += `<div class="ps-section-title">參、數 B 同單元暖身歷屆真題（大考中心暖身橋樑，共 ${uQsB.length} 題）</div>`;
+      html += uQsB.map((q, i) => `
+        <div class="ps-q">
+          <div class="ps-q-head">
+            <span>【暖身真題 ${i + 1}】${q.year} 學測數 B 第 ${q.num} 題（${q.type}，${q.points} 分）</span>
+            <span>作答：____________</span>
+          </div>
+          <div class="ps-q-body">${escapeHtml(q.text)}</div>
+          ${incSpace ? `<div class="ps-work-space">計算與演算區</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    if (incPast) {
+      html += `<div class="ps-section-title">${incB && uQsB.length > 0 ? "肆" : "參"}、${sub} 正式歷屆試題（111–115 學年度，共 ${uQs.length} 題）</div>`;
+      if (uQs.length === 0) {
+        html += `<div class="ps-q"><div class="ps-q-body">本單元在 111–115 學年度 ${sub} 正式試卷中尚未單獨命題（0 題），屬 108 課綱防雷考點，請確實熟練上方核心講義與四階練習題！</div></div>`;
+      } else {
+        html += uQs.map((q, i) => `
+          <div class="ps-q">
+            <div class="ps-q-head">
+              <span>【歷屆第 ${i + 1} 題】${q.year} 學測 ${q.subject} 第 ${q.num} 題（${q.type}，${q.points} 分）</span>
+              <span>作答：____________</span>
+            </div>
+            <div class="ps-q-body">${escapeHtml(q.text)}</div>
+            ${incSpace ? `<div class="ps-work-space">計算與演算區</div>` : ""}
+          </div>
+        `).join("");
+      }
+    }
+
+    if (incAns) {
+      html += `<div class="ps-page-break"></div>`;
+      html += `<div class="ps-section-title">附錄：參考答案、核心考點與分步詳解（${unit.name}）</div>`;
+
+      if (incDrills && uDrills.length > 0) {
+        html += `<h4 style="margin:8px 0 4px;font-size:10.5pt;">一、四階循序練習題詳解</h4>`;
+        html += uDrills.map((d, i) => `
+          <div class="ps-ans-item">
+            <div><strong>【階梯第 ${i + 1} 題｜${d.levelTag}】答案：(${keys[d.answerIndex]}) ${d.options[d.answerIndex]}</strong></div>
+            <ol>${d.steps.map((st) => `<li>${st}</li>`).join("")}</ol>
+          </div>
+        `).join("");
+      }
+
+      if (incB && uQsB.length > 0) {
+        html += `<h4 style="margin:12px 0 4px;font-size:10.5pt;">二、數 B 同單元暖身真題答案與考點</h4>`;
+        html += uQsB.map((q, i) => `
+          <div class="ps-ans-item">
+            <strong>【暖身真題 ${i + 1}｜${q.year} 數B Q${q.num}】官方答案：${q.answer}</strong><br/>
+            <span>核心考點：${q.concept}</span>
+          </div>
+        `).join("");
+      }
+
+      if (incPast && uQs.length > 0) {
+        html += `<h4 style="margin:12px 0 4px;font-size:10.5pt;">${incB && uQsB.length > 0 ? "三" : "二"}、${sub} 正式歷屆試題答案與考點</h4>`;
+        html += uQs.map((q, i) => `
+          <div class="ps-ans-item">
+            <strong>【歷屆第 ${i + 1} 題｜${q.year} ${q.subject} Q${q.num}】官方答案：${q.answer}</strong><br/>
+            <span>核心考點：${q.concept}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    const sheet = document.getElementById("print-sheet");
+    sheet.innerHTML = html;
+    if (window.renderMathInElement) {
+      window.renderMathInElement(sheet, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    }
+    closePrintModal();
+    setTimeout(() => window.print(), 180);
+  }
+
+  document.getElementById("btn-close-print-modal").addEventListener("click", closePrintModal);
+  document.getElementById("btn-cancel-print").addEventListener("click", closePrintModal);
+  document.getElementById("btn-do-print").addEventListener("click", buildAndPrintWorksheet);
+  document.getElementById("print-modal").addEventListener("click", (e) => {
+    if (e.target.id === "print-modal") closePrintModal();
+  });
 
   // Static topbar & nav listeners
   document.querySelectorAll(".sub-btn").forEach((btn) => {
