@@ -790,11 +790,29 @@ def parse_doc_table(md_path, subject, manifest):
                 })
     return questions
 
+def load_clean_texts():
+    clean = {}
+    for yr in range(111, 116):
+        p = os.path.join(ROOT, "web", "data", f"clean_{yr}.json")
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+                clean.update(data)
+    return clean
+
 def main():
     manifest = load_manifest()
+    clean_texts = load_clean_texts()
     qa = parse_doc_table(os.path.join(ROOT, "docs", "數A_歷屆試題知識點總覽_111-115.md"), "數A", manifest)
     qb = parse_doc_table(os.path.join(ROOT, "docs", "數B_歷屆試題知識點總覽_111-115.md"), "數B", manifest)
     all_q = qa + qb
+
+    clean_hits = 0
+    for q in all_q:
+        if q["id"] in clean_texts and clean_texts[q["id"]].strip():
+            q["text"] = clean_texts[q["id"]].strip()
+            clean_hits += 1
+    print(f"Applied visually-audited LaTeX texts: {clean_hits}/{len(all_q)}")
 
     for u in UNITS:
         u["countA"] = sum(1 for q in qa if q["unitId"] == u["id"])
