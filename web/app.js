@@ -1,5 +1,7 @@
 (function () {
   const DATA = window.STUDY_DATA;
+  const VARIANT_DRILLS = window.VARIANT_DRILLS || [];
+  const DRILL_ENGINE = window.DRILL_ENGINE || { generators: [], getBySubject: () => [], generateById: () => null };
   const STORAGE_KEY = "gsat_math_study_state_v1";
 
   const defaultState = {
@@ -8,8 +10,18 @@
     selectedUnitId: "trig",
     scenario: "current", // current | mastered | rote
     masteredQuestions: {}, // { qId: true }
+    masteredDrills: {}, // { drillId: true }
     mistakes: {}, // { qId: true }
     blindChecked: {}, // { "數A-0": true }
+    drills: {
+      subTab: "tiered", // tiered | generator
+      unitFilter: "all",
+      levelFilter: "all",
+      answers: {}, // { drillId: chosenIdx }
+      hints: {}, // { drillId: true }
+      genId: "gen-cubic-center",
+      genStats: { total: 0, correct: 0, streak: 0 }
+    },
     practice: {
       mode: "unit", // unit | year | mistakes | exclusiveB
       filterValue: "trig",
@@ -22,6 +34,9 @@
   };
 
   let state = loadState();
+  let currentGenProblem = null;
+  let currentGenChoice = null;
+  let currentGenHint = false;
 
   function loadState() {
     try {
@@ -31,6 +46,11 @@
       return {
         ...structuredClone(defaultState),
         ...parsed,
+        drills: {
+          ...structuredClone(defaultState.drills),
+          ...(parsed.drills || {}),
+          genStats: { ...structuredClone(defaultState.drills.genStats), ...((parsed.drills && parsed.drills.genStats) || {}) }
+        },
         practice: { ...structuredClone(defaultState.practice), ...(parsed.practice || {}) }
       };
     } catch {
@@ -69,14 +89,19 @@
     const masteredCount = qs.filter((q) => state.masteredQuestions[q.id]).length;
     const ratio = total ? masteredCount / total : 0;
 
-    // Blind spot bonus (up to +6 raw points on C-type)
+    // Blind spot bonus (up to +6 raw points on C-type) & variant drill bonus (up to +4 raw points on B-type)
     const blinds = DATA.blindSpots[sub];
     const blindDone = blinds.filter((_, i) => state.blindChecked[`${sub}-${i}`]).length;
     const blindRatio = blinds.length ? blindDone / blinds.length : 0;
 
+    const subUnitIds = new Set(getSubjectUnits(sub).map((u) => u.id));
+    const subDrills = VARIANT_DRILLS.filter((d) => subUnitIds.has(d.unitId));
+    const drillsDone = subDrills.filter((d) => state.masteredDrills[d.id]).length;
+    const drillRatio = subDrills.length ? drillsDone / subDrills.length : 0;
+
     if (state.scenario === "mastered") {
-      const low = bt.estLow + blindRatio * 4.5;
-      const high = Math.min(98, bt.estHigh + blindRatio * 5.5);
+      const low = bt.estLow + blindRatio * 4.5 + drillRatio * 2.5;
+      const high = Math.min(99, bt.estHigh + blindRatio * 5.5 + drillRatio * 2.5);
       return {
         low: low.toFixed(1),
         high: high.toFixed(1),
@@ -103,11 +128,10 @@
       };
     }
 
-    // Current live progress model:
-    // Baseline 22 pts (guess/basic) + mastery scaled to backtest (estLow..estHigh) + blind spot bonus
+    // Current live progress model
     const base = 22;
-    const low = base + ratio * (bt.estLow - base) + blindRatio * 4.5;
-    const high = Math.min(98, base + 8 + ratio * (bt.estHigh - (base + 8)) + blindRatio * 5.5);
+    const low = base + ratio * (bt.estLow - base) + blindRatio * 4.5 + drillRatio * 4.0;
+    const high = Math.min(99, base + 8 + ratio * (bt.estHigh - (base + 8)) + blindRatio * 5.5 + drillRatio * 4.0);
     return {
       low: low.toFixed(1),
       high: high.toFixed(1),
@@ -116,7 +140,7 @@
       gradeHigh: rawToGrade(high, sub),
       masteredCount,
       total,
-      label: `依你目前已精熟 ${masteredCount}/${total} 題＋防雷補強 ${blindDone}/${blinds.length} 項`
+      label: `依目前精熟 ${masteredCount}/${total} 考古題＋${drillsDone}/${subDrills.length} 變形類題＋${blindDone}/${blinds.length} 防雷`
     };
   }
 
@@ -329,6 +353,7 @@
                 <p style="margin:0;color:var(--text-muted);font-size:0.93rem;">${unit.summary}</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-warn" data-open-drills="${unit.id}">🧪 練本單元 3 階變形類題</button>
                 ${uQs.length > 0 ? `
                   <button class="btn btn-primary" data-practice-unit="${unit.id}">✍️ 刷本單元 ${uQs.length} 題</button>
                   <button class="btn btn-success" data-master-unit="${unit.id}">
@@ -603,7 +628,202 @@
     `;
   }
 
-  // ===== VIEW 4: BLIND SPOTS =====
+  // ===== VIEW 4: VARIANT DRILLS & INFINITE GENERATOR =====
+  function renderDrills() {
+    const sub = state.subject;
+    const ds = state.drills;
+    const units = getSubjectUnits(sub);
+    const subUnitIds = new Set(units.map((u) => u.id));
+    const subDrills = VARIANT_DRILLS.filter((d) => subUnitIds.has(d.unitId));
+    const masteredCnt = subDrills.filter((d) => state.masteredDrills[d.id]).length;
+
+    return `
+      <section class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <span class="tag teal">從「會那一題」進化到「怎麼變都會做」</span>
+            <h2 style="margin:6px 0 4px;font-size:1.35rem;">🧪 同概念變形訓練中心（${sub}）</h2>
+            <p style="margin:0;color:var(--text-muted);font-size:0.88rem;">
+              先用「三階變形類題庫」練透基礎→逆推→跨單元整合（含 0 題課綱防雷單元），再用「無限隨機刷題機」把高頻核心算到肌肉記憶！
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn ${ds.subTab === "tiered" ? "btn-primary" : ""}" data-drill-tab="tiered">
+              🎯 三階變形類題庫（${masteredCnt}/${subDrills.length}）
+            </button>
+            <button class="btn ${ds.subTab === "generator" ? "btn-primary" : ""}" data-drill-tab="generator">
+              ⚡ 無限隨機刷題機（連勝 ${ds.genStats.streak} 🔥）
+            </button>
+          </div>
+        </div>
+      </section>
+
+      ${ds.subTab === "tiered" ? renderTieredDrills(units, subDrills) : renderInfiniteGenerator(sub)}
+    `;
+  }
+
+  function renderTieredDrills(units, subDrills) {
+    const ds = state.drills;
+    const filtered = subDrills.filter((d) => {
+      if (ds.unitFilter !== "all" && d.unitId !== ds.unitFilter) return false;
+      if (ds.levelFilter !== "all" && String(d.level) !== String(ds.levelFilter)) return false;
+      return true;
+    });
+    const keys = ["A", "B", "C", "D"];
+
+    return `
+      <div class="card" style="margin-bottom:16px;padding:14px 18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <label style="font-size:0.86rem;font-weight:700;">單元篩選：</label>
+          <select id="drill-unit-filter" class="btn" style="padding:7px 10px;">
+            <option value="all" ${ds.unitFilter === "all" ? "selected" : ""}>全部 ${units.length} 個單元（共 ${subDrills.length} 題）</option>
+            ${units.map((u) => `<option value="${u.id}" ${ds.unitFilter === u.id ? "selected" : ""}>${u.name}（3 題）</option>`).join("")}
+          </select>
+          <select id="drill-level-filter" class="btn" style="padding:7px 10px;">
+            <option value="all" ${ds.levelFilter === "all" ? "selected" : ""}>全部難度（Lv.1–Lv.3）</option>
+            <option value="1" ${ds.levelFilter === "1" ? "selected" : ""}>Lv.1 基礎直球</option>
+            <option value="2" ${ds.levelFilter === "2" ? "selected" : ""}>Lv.2 條件變形／逆推</option>
+            <option value="3" ${ds.levelFilter === "3" ? "selected" : ""}>Lv.3 跨單元整合</option>
+          </select>
+        </div>
+        <span style="font-size:0.84rem;color:var(--text-muted);">目前顯示 <strong>${filtered.length}</strong> 題</span>
+      </div>
+
+      ${filtered.map((d) => {
+        const unitObj = DATA.units.find((u) => u.id === d.unitId);
+        const chosen = ds.answers[d.id];
+        const answered = chosen !== undefined;
+        const isCorrect = answered && chosen === d.answerIndex;
+        const lvlClass = d.level === 1 ? "success" : d.level === 2 ? "warn" : "danger";
+        return `
+          <article class="q-card ${state.masteredDrills[d.id] ? "mastered" : ""}">
+            <div class="q-header">
+              <div class="q-meta">
+                <span class="tag ${lvlClass}">${d.levelTag}</span>
+                <span class="tag">${unitObj ? unitObj.name : d.unitId}</span>
+                <strong style="font-size:0.96rem;">${escapeHtml(d.title)}</strong>
+                ${state.masteredDrills[d.id] ? `<span class="tag success">✅ 已精熟</span>` : ""}
+              </div>
+              <div class="q-actions">
+                <button class="btn" data-drill-hint="${d.id}">💡 考場提示</button>
+                ${answered ? `<button class="btn" data-drill-retry="${d.id}">🔄 重做</button>` : ""}
+              </div>
+            </div>
+
+            <div class="q-text">${d.prompt}</div>
+
+            <div class="drill-option-list">
+              ${d.options.map((opt, idx) => {
+                let cls = "";
+                if (answered) {
+                  if (idx === d.answerIndex) cls = "correct";
+                  else if (idx === chosen) cls = "wrong";
+                }
+                return `
+                  <button class="drill-opt-btn ${cls}" data-drill-pick="${d.id}" data-opt-idx="${idx}" ${answered ? "disabled" : ""}>
+                    <span class="drill-opt-key">${keys[idx]}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            ${ds.hints[d.id] ? `<div class="hint-box"><strong>💡 考場拆題提示：</strong>${d.hint}</div>` : ""}
+
+            ${answered ? `
+              <div class="feedback-banner ${isCorrect ? "ok" : "bad"}">
+                ${isCorrect ? "🎉 答對了！已自動計入本單元變形題精熟度。" : `❌ 答錯了！正確答案為 (${keys[d.answerIndex]}) ${d.options[d.answerIndex]}，請仔細閱讀下方分步詳解：`}
+              </div>
+              <div class="steps-box">
+                <strong>📝 完整分步詳解：</strong>
+                <ol>${d.steps.map((st) => `<li>${st}</li>`).join("")}</ol>
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("")}
+    `;
+  }
+
+  function renderInfiniteGenerator(sub) {
+    const ds = state.drills;
+    const gens = DRILL_ENGINE.getBySubject(sub);
+    if (!gens.some((g) => g.id === ds.genId)) {
+      ds.genId = gens[0].id;
+      currentGenProblem = null;
+    }
+    if (!currentGenProblem || currentGenProblem.meta.id !== ds.genId) {
+      currentGenProblem = DRILL_ENGINE.generateById(ds.genId);
+      currentGenChoice = null;
+      currentGenHint = false;
+    }
+    const prob = currentGenProblem;
+    const answered = currentGenChoice !== null;
+    const isCorrect = answered && currentGenChoice === prob.answerIndex;
+    const acc = ds.genStats.total ? Math.round((ds.genStats.correct / ds.genStats.total) * 100) : 0;
+    const keys = ["A", "B", "C", "D"];
+
+    return `
+      <div class="grid-4" style="margin-bottom:18px;">
+        ${gens.map((g) => `
+          <button class="gen-chip ${g.id === ds.genId ? "active" : ""}" data-select-gen="${g.id}">
+            <span class="tag teal" style="margin-bottom:5px;">${g.badge}</span>
+            <div style="font-size:0.88rem;font-weight:700;color:var(--text);">${g.name}</div>
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="card">
+        <div class="q-header">
+          <div class="q-meta">
+            <span class="tag teal">⚡ 動態隨機題</span>
+            <strong style="font-size:1.02rem;">${prob.meta.name}</strong>
+          </div>
+          <div class="q-actions">
+            <span class="tag success">累積 ${ds.genStats.total} 題｜正確率 ${acc}%｜連勝 ${ds.genStats.streak} 🔥</span>
+            <button class="btn btn-primary" id="btn-gen-next">🔄 換一題（新數字）</button>
+          </div>
+        </div>
+
+        <div class="q-text">${prob.prompt}</div>
+
+        <div class="drill-option-list">
+          ${prob.options.map((opt, idx) => {
+            let cls = "";
+            if (answered) {
+              if (idx === prob.answerIndex) cls = "correct";
+              else if (idx === currentGenChoice) cls = "wrong";
+            }
+            return `
+              <button class="drill-opt-btn ${cls}" data-gen-pick="${idx}" ${answered ? "disabled" : ""}>
+                <span class="drill-opt-key">${keys[idx]}</span>
+                <span>${opt}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="q-actions" style="margin-top:8px;">
+          <button class="btn" id="btn-gen-hint">💡 考場拆題提示</button>
+          ${answered ? `<button class="btn btn-primary" id="btn-gen-next-2">🔄 再來一題同概念新數字 →</button>` : ""}
+        </div>
+
+        ${currentGenHint ? `<div class="hint-box"><strong>💡 考場拆題提示：</strong>${prob.hint}</div>` : ""}
+
+        ${answered ? `
+          <div class="feedback-banner ${isCorrect ? "ok" : "bad"}">
+            ${isCorrect ? `🎉 完全正確！目前連勝 ${ds.genStats.streak} 題，趁熱打鐵再刷一題！` : `❌ 差一點！正確答案為 (${keys[prob.answerIndex]}) ${prob.options[prob.answerIndex]}，看懂詳解後立刻按「換一題」重練！`}
+          </div>
+          <div class="steps-box">
+            <strong>📝 動態逐步詳解：</strong>
+            <ol>${prob.steps.map((st) => `<li>${st}</li>`).join("")}</ol>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // ===== VIEW 5: BLIND SPOTS =====
   function renderBlindSpots() {
     const sub = state.subject;
     const list = DATA.blindSpots[sub];
@@ -652,6 +872,7 @@
     if (state.view === "dashboard") main.innerHTML = renderDashboard();
     else if (state.view === "classroom") main.innerHTML = renderClassroom();
     else if (state.view === "practice") main.innerHTML = renderPractice();
+    else if (state.view === "drills") main.innerHTML = renderDrills();
     else if (state.view === "blindspots") main.innerHTML = renderBlindSpots();
 
     bindDynamicEvents();
@@ -898,6 +1119,124 @@
         render();
       });
     });
+
+    // Open drills directly from unit classroom
+    main.querySelectorAll("[data-open-drills]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.drills.subTab = "tiered";
+        state.drills.unitFilter = btn.dataset.openDrills;
+        state.drills.levelFilter = "all";
+        state.view = "drills";
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Drills sub-tabs
+    main.querySelectorAll("[data-drill-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.drills.subTab = btn.dataset.drillTab;
+        saveState();
+        render();
+      });
+    });
+
+    const dUnit = document.getElementById("drill-unit-filter");
+    if (dUnit) {
+      dUnit.addEventListener("change", () => {
+        state.drills.unitFilter = dUnit.value;
+        saveState();
+        render();
+      });
+    }
+    const dLevel = document.getElementById("drill-level-filter");
+    if (dLevel) {
+      dLevel.addEventListener("change", () => {
+        state.drills.levelFilter = dLevel.value;
+        saveState();
+        render();
+      });
+    }
+
+    main.querySelectorAll("[data-drill-hint]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.drillHint;
+        state.drills.hints[id] = !state.drills.hints[id];
+        saveState();
+        render();
+      });
+    });
+
+    main.querySelectorAll("[data-drill-retry]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        delete state.drills.answers[btn.dataset.drillRetry];
+        saveState();
+        render();
+      });
+    });
+
+    main.querySelectorAll("[data-drill-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.drillPick;
+        const idx = Number(btn.dataset.optIdx);
+        const drill = VARIANT_DRILLS.find((x) => x.id === id);
+        state.drills.answers[id] = idx;
+        if (drill && idx === drill.answerIndex) {
+          state.masteredDrills[id] = true;
+        }
+        saveState();
+        render();
+      });
+    });
+
+    // Infinite generator events
+    main.querySelectorAll("[data-select-gen]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.drills.genId = btn.dataset.selectGen;
+        currentGenProblem = DRILL_ENGINE.generateById(state.drills.genId);
+        currentGenChoice = null;
+        currentGenHint = false;
+        saveState();
+        render();
+      });
+    });
+
+    main.querySelectorAll("[data-gen-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (currentGenChoice !== null) return;
+        const idx = Number(btn.dataset.genPick);
+        currentGenChoice = idx;
+        state.drills.genStats.total++;
+        if (currentGenProblem && idx === currentGenProblem.answerIndex) {
+          state.drills.genStats.correct++;
+          state.drills.genStats.streak++;
+        } else {
+          state.drills.genStats.streak = 0;
+        }
+        saveState();
+        render();
+      });
+    });
+
+    const genHintBtn = document.getElementById("btn-gen-hint");
+    if (genHintBtn) {
+      genHintBtn.addEventListener("click", () => {
+        currentGenHint = !currentGenHint;
+        render();
+      });
+    }
+
+    const nextGen = () => {
+      currentGenProblem = DRILL_ENGINE.generateById(state.drills.genId);
+      currentGenChoice = null;
+      currentGenHint = false;
+      render();
+    };
+    const genNext1 = document.getElementById("btn-gen-next");
+    const genNext2 = document.getElementById("btn-gen-next-2");
+    if (genNext1) genNext1.addEventListener("click", nextGen);
+    if (genNext2) genNext2.addEventListener("click", nextGen);
   }
 
   // Static topbar & nav listeners

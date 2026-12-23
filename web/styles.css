@@ -765,6 +765,111 @@ body {
   cursor: pointer;
 }
 
+/* Variant Drills & Infinite Generator */
+.drill-option-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+@media (max-width: 640px) {
+  .drill-option-list { grid-template-columns: 1fr; }
+}
+
+.drill-opt-btn {
+  text-align: left;
+  padding: 12px 15px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.15s;
+}
+
+.drill-opt-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.drill-opt-btn.correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: #166534;
+}
+
+.drill-opt-btn.wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: #991b1b;
+}
+
+.drill-opt-key {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--surface-alt);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+.hint-box {
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border: 1px solid #fde68a;
+  font-size: 0.88rem;
+  color: #92400e;
+}
+
+.steps-box {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.steps-box ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.steps-box li {
+  margin-bottom: 6px;
+}
+
+.gen-chip {
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.gen-chip:hover {
+  border-color: var(--primary);
+}
+
+.gen-chip.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+}
+
 .footer {
   text-align: center;
   padding: 20px;
