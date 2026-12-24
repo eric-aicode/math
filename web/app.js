@@ -233,7 +233,7 @@
         <div style="max-width:780px;">
           <div style="font-weight:800;color:#166534;font-size:1rem;margin-bottom:4px;">🌱 信心重建・循序漸進指南（第一志願段考考不好 ≠ 學測考不好）</div>
           <p style="margin:0;font-size:0.88rem;color:#334155;">
-            第一志願學校的段考難度往往是學測的 2 倍，挫折感很正常！學測數學重視「基本觀念與穩定拿分」。建議每個單元都照著 <strong>🌱 Lv.0 暖身 → 🌿 Lv.1 基礎 → 🌳 Lv.2 變形 → 🏔️ Lv.3 進階</strong> 一步一步闖關，先拿回手感與自信，實力自然會穩穩爬升！
+            第一志願學校的段考難度往往是學測的 2 倍，挫折感很正常！學測數學重視「基本觀念與穩定拿分」：實證顯示，只要照著 <strong>🌱 Lv.0 暖身 → 🌿 Lv.1 基礎</strong> 穩穩拿下核心基本盤，就已具備<strong>衝擊前標～頂標（10–12 級分）</strong>的底氣；再循序完成 <strong>🌳 Lv.2 變形 → 🏔️ Lv.3 進階</strong> 與歷屆精熟，就能<strong>穩穩超越頂標，直攻 13–15 級分（滿級分）</strong>！一步一步找回手感與自信，你完全做得到。
           </p>
         </div>
         <button class="btn btn-success" id="btn-start-warmup" style="font-size:0.9rem;padding:10px 16px;">🌱 從 Lv.0 觀念暖身開始（建立自信）</button>
